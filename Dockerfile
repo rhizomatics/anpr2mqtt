@@ -1,11 +1,11 @@
-# Base for the build and runtime stages, normally the pinned python-base stage below. The weekly
+# Base for the build and runtime stages, normally the pinned uv-base stage below. The weekly
 # rebuild in image-scan.yml overrides it with a newer digest of the same tag, once that digest has
 # been out for its cooldown, to pick up fixes without waiting for a release.
-ARG BASE_IMAGE=python-base
+ARG BASE_IMAGE=uv-base
 
 # Pinned base image, kept here in one place and updated by Dependabot, which moves the digest as well
 # as the tag, after its own cooldown, so a release build is reproducible.
-FROM ghcr.io/astral-sh/uv@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS python-base
+FROM ghcr.io/astral-sh/uv@sha256:b093dbbd7963c765325ecdf866d42915f5327e135569f9dae9c77cac63559bf2 AS uv-base
 
 # Build stage: resolve and install the app plus its dependencies into a venv
 FROM ${BASE_IMAGE} AS builder
@@ -33,9 +33,10 @@ FROM ${BASE_IMAGE}
 # tesseract-ocr is the OCR binary; tesseract-ocr-eng is only its language data, which merely
 # recommends the binary, so with --no-install-recommends both must be named.
 # dash is the default /bin/sh on Debian, and is a dependency of tesseract-ocr, but not installed by default in the base image.
+RUN ["apt-get","install","-y""--no-install-recommends","dash"]
 RUN apt-get -y update && \
     apt-get -y upgrade && \
-    apt-get install -y --no-install-recommends dash tesseract-ocr tesseract-ocr-eng && \
+    apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
