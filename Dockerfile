@@ -33,7 +33,7 @@ FROM ${BASE_IMAGE}
 # tesseract-ocr is the OCR binary; tesseract-ocr-eng is only its language data, which merely
 # recommends the binary, so with --no-install-recommends both must be named.
 # dash is the default /bin/sh on Debian, and is a dependency of tesseract-ocr, but not installed by default in the base image.
-RUN ["apt-get","install","-y""--no-install-recommends","dash"]
+RUN ["/usr/bin/apt-get","install","-y""--no-install-recommends","dash"]
 RUN apt-get -y update && \
     apt-get -y upgrade && \
     apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng && \
