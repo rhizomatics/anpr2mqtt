@@ -32,9 +32,10 @@ FROM ${BASE_IMAGE}
 # Keep this list minimal: every package here is CVE surface that only a rebuild can patch.
 # tesseract-ocr is the OCR binary; tesseract-ocr-eng is only its language data, which merely
 # recommends the binary, so with --no-install-recommends both must be named.
+# dash is the default /bin/sh on Debian, and is a dependency of tesseract-ocr, but not installed by default in the base image.
 RUN apt-get -y update && \
     apt-get -y upgrade && \
-    apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng && \
+    apt-get install -y --no-install-recommends dash tesseract-ocr tesseract-ocr-eng && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
