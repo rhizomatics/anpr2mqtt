@@ -11,8 +11,7 @@
 # takes whatever the Debian security archive has that day.
 #
 # Findings go to code scanning. The scan after each publish closes those the rebuild fixed, so what
-# stays open needs a person: a locked Python dependency, a pinned Docker tool waiting on a version
-# bump, or a fix not yet shipped upstream.
+# stays open needs a person: a locked Python dependency, or a fix not yet shipped upstream.
 name: Scan published image
 
 on:
@@ -87,9 +86,8 @@ jobs:
           if-no-files-found: warn
 
       # Only apt packages and the base image's own binaries change on a rebuild. Python packages are
-      # held by uv.lock, and the Docker CLI, buildx and compose by the image tags pinned at the top of
-      # the Dockerfile, so their Go modules and binaries need a Dependabot bump and never count here;
-      # otherwise a fix only a version bump can bring would rebuild and publish a new revision every week.
+      # held by uv.lock, so they need a Dependabot bump and never count here; otherwise a fix only a
+      # version bump can bring would rebuild and publish a new revision every week.
       # Apt packages are upgraded by any rebuild, the base image's binaries only by a newer base image.
       - name: Count what a rebuild would fix
         id: fixable
@@ -97,16 +95,15 @@ jobs:
           REPORT: ${{ steps.json.outputs.json }}
         run: |
           severe='select(.vulnerability.severity | ascii_downcase | . == "critical" or . == "high")'
-          pinned='[.artifact.locations[]?.path] | any(startswith("/usr/local/bin/docker") or startswith("/usr/libexec/docker/"))'
           apt=$(jq "[.matches[] | select(.artifact.type == \"deb\") | $severe] | length" "$REPORT")
-          base=$(jq "[.matches[] | select(.artifact.type == \"binary\") | select($pinned | not) | $severe] | length" "$REPORT")
+          base=$(jq "[.matches[] | select(.artifact.type == \"binary\") | $severe] | length" "$REPORT")
           echo "$apt critical/high findings an apt upgrade would fix, $base a newer base image might"
           echo "apt=$apt" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
 
       # The newest digest of the base image tag, if it differs from the one pinned in the release's
-      # Dockerfile and has been published for the cooldown. Docker Hub reports when a tag was last
-      # pushed, which is when its current digest appeared.
+      # Dockerfile and has been published for the cooldown. A ghcr.io manifest request doesn't
+      # report when a tag was pushed, so the age comes from the build time in the image index.
       - name: Find a base image past its cooldown
         id: base
         if: github.event_name == 'schedule' || inputs.rebuild
@@ -117,23 +114,34 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
           pinned=$(gh api -H "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/Dockerfile?ref=$tag" |
-            sed -nE 's/^FROM ([^ ]+@sha256:[0-9a-f]{64}) AS uv-base$/\1/p')
+            sed -nE 's/^FROM ([^ ]+@sha256:[0-9a-f]{64}) AS python-base$/\1/p')
           if [[ -z "$pinned" ]]; then
             echo "Release $tag doesn't pin its base image by digest, so a rebuild takes the tag as it is today"
             exit 0
           fi
           name_tag="${pinned%@*}"
-          repo="${name_tag%%:*}"
-          [[ "$repo" == */* ]] || repo="library/$repo"
-
-          info=$(curl -fsSL "https://hub.docker.com/v2/repositories/$repo/tags/${name_tag#*:}")
-          digest=$(jq -r '.digest // empty' <<<"$info")
-          pushed=$(jq -r '.tag_last_pushed // empty' <<<"$info")
-          if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ || -z "$pushed" ]]; then
-            echo "::warning::No digest or push time from Docker Hub for $name_tag, keeping the pinned base image"
+          if [[ ! "$name_tag" =~ ^ghcr\.io/([a-z0-9._/-]+):([A-Za-z0-9._-]+)$ ]]; then
+            echo "::warning::$name_tag is not a ghcr.io image with a tag, keeping the pinned base image"
             exit 0
           fi
-          age_days=$(( ($(date +%s) - $(date -d "$pushed" +%s)) / 86400 ))
+          repo="${BASH_REMATCH[1]}"
+          image_tag="${BASH_REMATCH[2]}"
+
+          # A digest is the hash of the index exactly as served, so it's saved rather than held in a variable
+          index="$RUNNER_TEMP/base-index.json"
+          token=$(curl -fsSL "https://ghcr.io/token?scope=repository:$repo:pull" | jq -r '.token // empty') || token=""
+          if ! curl -fsSL -o "$index" -H "Authorization: Bearer $token" \
+            -H "Accept: application/vnd.oci.image.index.v1+json" "https://ghcr.io/v2/$repo/manifests/$image_tag"; then
+            echo "::warning::Unable to read $name_tag from ghcr.io, keeping the pinned base image"
+            exit 0
+          fi
+          digest="sha256:$(sha256sum "$index" | cut -d' ' -f1)"
+          created=$(jq -r '.annotations["org.opencontainers.image.created"] // empty' "$index") || created=""
+          if [[ -z "$created" ]] || ! created_at=$(date -d "$created" +%s); then
+            echo "::warning::No build time in the image index of $name_tag, keeping the pinned base image"
+            exit 0
+          fi
+          age_days=$(( ($(date +%s) - created_at) / 86400 ))
           if [[ "$digest" == "${pinned#*@}" ]]; then
             echo "$name_tag is still at the pinned digest"
           elif (( age_days < BASE_COOLDOWN_DAYS )); then
