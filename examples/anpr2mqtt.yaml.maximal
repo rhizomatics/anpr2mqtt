@@ -5,6 +5,7 @@ log_level: DEBUG
 events:
 - camera: driveway
   event: anpr
+  target_type: plate
   description: Vehicle identified at driveway camera
   watch_path: /ftp/Driveway
   image_name_re: (?P<dt>[0-9]{17})_(?P<target>[A-Z0-9]+)_(?P<event>VEHICLE_DETECTION)\.(?P<ext>jpg|png|gif|jpeg)
@@ -12,8 +13,19 @@ events:
   auto_match_tolerance: 2
   ocr_field_ids:
     - hik_direction
+- camera: driveway
+  event: face
+  description: Face seen at driveway camera
+  target_type: face
+  default_description: Face
+  icon: mdi:face-recognition
+  watch_path: /ftp/Driveway
+  image_name_re: (?P<ip>[0-9.]+)_(?P<channel>[0-9]+)_(?P<dt>[0-9]{17})_(?P<event>FACE_SNAP|FACE_BACKGROUND)\.(?P<ext>jpg|png|gif|jpeg)
+  secondary_image_event: FACE_BACKGROUND
+  ocr_field_ids: []
 - camera: shed
   event: line_crossing
+  target_type: line_crossing
   watch_path: /ftp/shedcam
   description: Entry to back garden gate
   image_name_re: (?P<dt>[0-9]{17})_(?P<target>[A-Z0-9]+)_(?P<event>LINE_CROSSING)\.(?P<ext>jpg|png|gif|jpeg)
@@ -22,6 +34,11 @@ events:
     post_event: 360
     state: True
     image: False
+- target_type: upload
+  id: all
+  description: All ftp uploads
+  watch_path: /ftp
+  watch_tree: true
 
 cameras:
 - name: driveway
@@ -35,6 +52,7 @@ mqtt:
   user: anpr2mqtt
   password: topsecret901
   topic_root: anpr2mqtt
+  client_id: anpr2mqtt
 homeassistant:
   discovery_topic_root: homeassistant
   device_creation: true

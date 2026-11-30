@@ -4,9 +4,18 @@
 
  The MQTT image entity can be used in the same way as a `camera` entity, so can be included in mobile push, email etc notifications, or added to a Home Assistant dashboard. See the example below, or use [Supernotify](https://supernotify.rhizomatics.org.uk) camera support.
 
+## Auto Notify
+
+![AutoNotify](https://camera-autonotify.rhizomatics.org.uk/assets/images/icon.png){width=100}
+
+Use [Camera AutoNotify](https://camera-autonotify.rhizomatics.org.uk) to automatically set up notifications with **zero YAML** and **no automations** required. It will also do plate enrichment, such as by tracking previous sightings, corrections, ignoring, classifying as known, prioritizing based on plate and UK DVLA lookup.
+
 ## Attributes
 
-Both the `sensor` and `image` attributes have the same extensive set of attributes.
+Both the `sensor` and `image` attributes have the same extensive set of attributes. For events other than plates,
+the event entity has them too, with `event_type` as the event's name, all from the event itself, so they're always
+those of the event that changed its state, apart from [image counts](#image-counts), which are refreshed between
+events.
 
 The target value will also appear in a field named after `target_type`, for example, `plate` for
 easier to read Home Assistant automations.
@@ -89,14 +98,73 @@ There are 4 separate types of MQTT topic used for HomeAssisstant integration:
 
 - *Config* to support auto discovery. 
     - A topic is created per camera, with a name like `homeassistant/sensor/driveway/anpr/config`. 
+    - For events other than plates, an `event` entity instead, such as `homeassistant/event/driveway/face/config`, see [Other Events](camera.md#other-events)
+    - For uploads, a sensor of the last upload, such as `homeassistant/sensor/uploads/upload_shed/config`, with its
+      state at `anpr2mqtt/uploads/upload_shed/state`, see [Uploads](camera.md#uploads)
     - Optionally a `image` and `camera` topic can be created
     - The `homeassistant` topic prefix can also be configured.
-- *State* to report the last plate seen and attributes
-    - `anpr2mqtt/camera_name/state`
-    - `anpr2mqtt/camera_name/image`
+- *State* to report the last plate seen and attributes, by event name and camera, the event name being `anpr` for
+  plates unless configured otherwise, or the `target_type` for other events, such as `face`
+    - `anpr2mqtt/<event>/cameras/<camera>/state`, such as `anpr2mqtt/anpr/cameras/driveway/state`
+    - `anpr2mqtt/<event>/cameras/<camera>/image`
+    - For events other than plates, `anpr2mqtt/<event>/cameras/<camera>/event`, such as
+      `anpr2mqtt/face/cameras/front/event`, fires the event entity, not retained
+    - The `anpr2mqtt` topic root can also be configured, with `mqtt.topic_root`
+    - When running more than one `anpr2mqtt` on the same broker, give each its own `mqtt.client_id` as well as its own
+      `mqtt.topic_root`, since the broker disconnects a client when another connects with the same client ID. It defaults
+      to `anpr2mqtt`
 - *Availability* to show whether ANPR2MQTT itself is running
     - One topic per ANPR2MQTT instance, `anpr2mqtt/availability`, holding `online` or `offline`
     - See [Availability](#availability) below
+
+## Removing Entities
+
+At startup, `anpr2mqtt` removes any Home Assistant entities it created before but no longer has, such as for an event
+removed from the configuration, a camera renamed, or the image entity switched off. It looks at the retained discovery
+messages for its own availability topic only, so other `anpr2mqtt` instances on the same broker, with their own
+`mqtt.topic_root`, and everything else's discovery are left alone. The removed entities' retained state and image topics
+are cleared too, unless a current entity still uses them.
+
+It's skipped if any event fails to start, so a configuration error can't remove entities that are still wanted, and
+can be switched off with `homeassistant.remove_stale_entities: false`. Entities from versions before 1.2.0, which had
+no availability topic, aren't recognised, and need removing by hand.
+
+## Image Counts
+
+Each event's entities have an `images` attribute counting the images received for that event, to check that cameras
+are still sending them:
+
+```yaml
+images:
+  today: 3
+  today_bytes: 1204224
+  this_week: 17
+  this_week_bytes: 6823936
+  total: 412
+  total_bytes: 165376000
+  last_received: "2026-11-27T07:10:34.596000+00:00"
+```
+
+Every image matching the event's `image_name_re` is counted, whether or not it's published: duplicates, ignored plates,
+a face's background image, or images within `min_event_gap_seconds`. When an image isn't published, the last state is
+republished with the new counts, with the state and `event_time` unchanged, so it isn't taken as a new sighting.
+Days and weeks are in local time, weeks starting on Monday, and the counts are republished at midnight, so `today` goes
+back to 0 even for a camera that sends nothing. Counts are kept in `image_stats.json` in the tracker's `data_dir`, so
+they carry on across restarts. Images from Frigate aren't counted, only those from the file system.
+
+For counts across all of a camera's events, or everything arriving in an ftp directory, add an
+[upload event](camera.md#uploads) watching that directory. Where one directory takes all cameras' uploads, that's an
+overall count too.
+
+For example, a template binary sensor for a camera that's sent no faces today:
+
+```yaml
+template:
+  - binary_sensor:
+      - name: Barn camera quiet
+        device_class: problem
+        state: "{{ (state_attr('event.face_barn', 'images') or {}).get('today', 0) == 0 }}"
+```
 
 ## Availability
 

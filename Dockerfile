@@ -4,13 +4,12 @@
 ARG BASE_IMAGE=python-base
 
 # Pinned base image, kept here in one place and updated by Dependabot, which moves the digest as well
-# as the tag, after its own cooldown, so a release build is reproducible.
-FROM python:3.14-slim@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f AS python-base
+# as the tag, after its own cooldown, so a release build is reproducible. Keep the tag: without it
+# Dependabot follows `latest`, which is only the uv binary, with no shell, apt or Python.
+FROM ghcr.io/astral-sh/uv:python3.14-trixie-slim@sha256:b093dbbd7963c765325ecdf866d42915f5327e135569f9dae9c77cac63559bf2 AS python-base
 
 # Build stage: resolve and install the app plus its dependencies into a venv
 FROM ${BASE_IMAGE} AS builder
-
-COPY --from=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490 /uv /bin/uv
 
 # Use the base image's Python, so the venv works unchanged in the runtime stage
 ENV UV_COMPILE_BYTECODE=1 \
@@ -28,7 +27,7 @@ ADD src /app/src
 ADD README.md /app/README.md
 RUN uv sync --locked --no-dev --no-editable --no-cache
 
-# Runtime stage: only the venv and runtime system packages, no uv or build tools
+# Runtime stage: only the venv and runtime system packages are added to the base
 FROM ${BASE_IMAGE}
 
 # Keep this list minimal: every package here is CVE surface that only a rebuild can patch.

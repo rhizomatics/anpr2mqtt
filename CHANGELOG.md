@@ -1,3 +1,57 @@
+# 1.4.2
+
+## ✨ Enhancements
+- Upload sensors have a `current` count, and `current_bytes`, of the files in the `watch_path` now, found by a scan at startup and each midnight, and kept up to date as files come and go, since the arrival counts, only from when watching started, could look like an empty directory
+- Files removed from an upload's `watch_path`, deleted, moved out or renamed to a name that no longer matches, are counted, as `removed_today`, `removed_this_week`, `removed_total`, `last_removed` and `last_removed_file`
+- A file renamed to a matching name, such as from an ftp server's temporary upload name, counts as an upload
+- Sizes in bytes alongside every count, such as `today_bytes` and `total_bytes`, for both uploads and events' `images` attribute
+
+# 1.4.1
+
+## ✨ Enhancements
+- New `mqtt.client_id` setting, defaulting to `anpr2mqtt` as before, so more than one `anpr2mqtt` can run against the same broker without each one disconnecting the other
+- New `upload` target type, counting every file arriving in its `watch_path`, as a Home Assistant sensor of the last upload with `today`, `this_week`, `total` and `last_file` attributes. Nothing is published for each file, so nothing is notified. Use it as a general purpose ftp landing zone monitor, or alongside a directory's other events, to check there's some activity, such as scene changes, even when no plates arrive. Uploads aren't tied to a camera, which is optional for them, and several are told apart by a new `id` setting, such as `sensor.upload_shed` for `id: shed`. See [Uploads](https://anpr2mqtt.rhizomatics.org.uk/camera/#uploads)
+## 💥 Breaking changes
+- An event's `images` attribute counts only its own images, as `images.today` rather than `images.event.today`. The `camera` and `all` counts are gone, replaced by `upload` events, which can count a camera's directory, or one shared by all cameras
+
+# 1.4.0
+
+## ✨ Enhancements
+- Other camera events, such as face capture, scene change, line crossing or region entry, defined by configuration alone. Any `target_type` other than `plate` is published as a Home Assistant event entity rather than a sensor, so integrations that take anpr2mqtt sensors as plates, such as Camera AutoNotify, don't see them, and has no plate lookups or corrections. See [Other Events](https://anpr2mqtt.rhizomatics.org.uk/camera/#other-events)
+- The `target` group in `image_name_re` is only required for plate events, since most other events have nothing but a timestamp in their image names
+- `default_description` and `icon` default by `target_type`, `Unknown vehicle` and `mdi:car-back` for plates as before, otherwise from the event name and `mdi:cctv`
+- `event` and `ocr_field_ids` default by `target_type` too, `anpr` and the Hikvision vehicle direction for plates as before, otherwise the `target_type` and no OCR, so an event other than plates doesn't get `anpr` in its topics and entity ids
+- New `secondary_image_event` event setting, for a second image of the same capture, such as Hikvision's `FACE_BACKGROUND` alongside its `FACE_SNAP`, published as its own image entity rather than as another event
+- New `min_event_gap_seconds` event setting, for events without a target, so several images of the same face a second or so apart are published as one event
+- Image counts, an `images` attribute on each event's entities, with `today`, `this_week`, `total` and `last_received` for the event, its camera and overall, for health checks such as no images from a camera today. Every image received is counted, whether or not it's published, and counts are kept in the data directory across restarts. See [Image Counts](https://anpr2mqtt.rhizomatics.org.uk/homeassistant/#image-counts)
+- Home Assistant entities no longer configured, such as for a removed event, are removed at startup, along with their retained state. Only this instance's own entities are touched, it's skipped if any event fails to start, and `homeassistant.remove_stale_entities: false` switches it off. See [Removing Entities](https://anpr2mqtt.rhizomatics.org.uk/homeassistant/#removing-entities)
+- MQTT login diagnostics: the source of the MQTT password, such as environment variable or config file, is logged at startup, so an old env var overriding the config file is easier to spot
+## 💥 Breaking changes
+- An existing event with a `target_type` other than `plate` is now an event entity, and its old sensor is removed from Home Assistant. Automations using that sensor need to use the event entity instead
+## 🔒 Security
+- Plates from Frigate, which any client that can publish to the MQTT broker could forge, were used unchecked in sighting history file names, so a plate such as `../../x` could read and write JSON files outside the data directory. Plates, Frigate camera names and Frigate event ids are now checked before use, and any sighting history file must be inside the data directory
+## 🐛 Bug fixes
+- Camera names, and each event's `event`, `camera` and `target_type`, are checked at startup, and must be letters, digits, `_` or `-`, since a space, `/`, `.` or an MQTT wildcard in one broke its topics, Home Assistant discovery or file names
+- MQTT v5 login rejections, such as EMQX's `Bad user name or password`, are now logged as invalid credentials. paho also reports these as a `Protocol error` disconnect, which is the same failure
+- Frigate licence plates are only matched to plate events, where previously the first event configured for a camera was used
+- The milliseconds in an image name's 17 digit timestamp were read as microseconds, so `event_time` and the sighting history were up to a second early, such as `10:30:45.000407` for `10:30:45.407`. Sightings recorded before upgrading keep their old times
+## 📚 Documentation
+- Docs and examples give every event a `target_type`, including `plate`. It still defaults to `plate`, for older configurations, but an event without it is a plate event, with a plate sensor, even on a camera with no ANPR
+## 📝 Other changes
+- `anprtools list_dir` works for events without a target, with `--event.target_type`, listing each file's event name
+- `mise.toml` installs Tesseract, via conda-forge, so OCR tests run locally
+
+# 1.3.2
+
+## 🐛 Bug fixes
+- Italian and French plate validation patterns corrected to `AA123AA` format, and rules renamed `ITALY_1994` and `FRANCE_2009` to match the year each format was introduced
+## 📝 Other changes
+- Rebuilt container image to use an astral.sh reproducible Python build
+- Also fixes CVE-2026-5435 and CVE-2026-19499 although neither of these had no exploits in the app.
+- Minor fixes for test readability
+## 📚 Documentation
+- Updated to reflect new recommendation to use [Camera AutoNotify](https://camera-autonotify.rhizomatics.org.uk) and that this is now recommended for Frigate enrichment rather than anpr2mqtt.
+
 # 1.3.1
 
 ## 📝 Other changes

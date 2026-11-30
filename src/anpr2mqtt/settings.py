@@ -2,25 +2,62 @@ import re
 import warnings
 from enum import StrEnum, auto
 from pathlib import Path
-from typing import Final, Literal
+from typing import Any, Final, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 from pydantic_settings import (
     BaseSettings,
     CliSettingsSource,
+    DotEnvSettingsSource,
+    EnvSettingsSource,
+    InitSettingsSource,
     NestedSecretsSettingsSource,
     PydanticBaseSettingsSource,
+    SecretsSettingsSource,
     SettingsConfigDict,
     YamlConfigSettingsSource,
 )
 
 TARGET_TYPE_PLATE: Final[str] = "plate"
+# not a camera event, but any file landing in the watch path, counted to check that uploads are still arriving
+TARGET_TYPE_UPLOAD: Final[str] = "upload"
+UPLOAD_NAME_RE: Final[str] = r".+"
+DEFAULT_CAMERA: Final[str] = "driveway"
+
+# Names used in MQTT topics, Home Assistant discovery and entity ids, and file paths: no topic separators or wildcards,
+# path separators, dots, spaces or anything else Home Assistant discovery would reject
+NAME_RE: Final[re.Pattern[str]] = re.compile(r"[A-Za-z0-9_-]{1,64}")
+# Targets, such as plates, also name sighting history files, and may come from untrusted MQTT messages, such as Frigate's
+TARGET_ID_RE: Final[re.Pattern[str]] = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _-]{0,31}")
+# Frigate event ids, such as 1790171055.400738-28axk4, used in Frigate API URLs
+FRIGATE_EVENT_ID_RE: Final[re.Pattern[str]] = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+
+
+def is_valid_name(value: str | None) -> bool:
+    return value is not None and NAME_RE.fullmatch(value) is not None
+
+
+def check_name(value: str, what: str) -> str:
+    if not is_valid_name(value):
+        raise ValueError(
+            f"{what} {value!r} must be 1 to 64 letters, digits, '_' or '-', such as 'front_door', since it's used in "
+            "MQTT topics and Home Assistant entity ids. Use description for display text"
+        )
+    return value
+
+
+def is_valid_target_id(value: str | None) -> bool:
+    return value is not None and TARGET_ID_RE.fullmatch(value) is not None
 
 
 class MQTTSettings(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     topic_root: str = "anpr2mqtt"
+    client_id: str = Field(
+        default="anpr2mqtt",
+        description="MQTT client ID, which must be different for each anpr2mqtt instance on the same broker",
+    )
     host: str = Field(default="localhost", description="MQTT broker IP address or hostname")
     port: int = Field(default=1883, description="MQTT broker port number")
     user: str = Field(description="MQTT account user name")
@@ -29,7 +66,10 @@ class MQTTSettings(BaseModel):
 
 
 class CameraSettings(BaseModel):
-    name: str = Field(default="driveway", description="Camera Identifier, used to build MQTT topic names")
+    name: str = Field(
+        default="driveway",
+        description="Camera Identifier, used to build MQTT topic names, letters, digits, '_' or '-' only",
+    )
     area: str | None = Field(default=None, description="Home Assistant area ID")
     live_url: str | None = Field(default=None, description="URL to watch camera feed live")
     linked_cameras: dict[str, str] = Field(
@@ -38,6 +78,11 @@ class CameraSettings(BaseModel):
         "unifiprotect, viseron or blueiris, for integrations that join sightings to their events. The frigate camera "
         "is also the one whose licence plate events are published as this camera, only needed where its name differs",
     )
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v: str) -> str:
+        return check_name(v, "camera name")
 
 
 class AutoClearSettings(BaseModel):
@@ -48,15 +93,38 @@ class AutoClearSettings(BaseModel):
 
 
 class EventSettings(BaseModel):
-    camera: str = Field(default="driveway", description="Camera name")
-    event: str = Field(default="anpr", description="Identifier of the event, used in MQTT topic description")
+    camera: str | None = Field(
+        default=None,
+        description="Camera name, 'driveway' if not given. Optional for uploads, which aren't tied to a camera, since "
+        "several cameras may share a landing zone, and only shown as an attribute if given",
+    )
+    event: str = Field(
+        default="anpr",
+        description="Identifier of the event, used in MQTT topics and entity ids, 'anpr' for plates, otherwise the target_type",
+    )
+    id: str | None = Field(
+        default=None,
+        description="For uploads only, tells several landing zones apart, such as 'shed' for sensor.upload_shed. Not "
+        "needed for a single upload",
+    )
     description: str | None = Field(default=None, description="Free text description of event")
-    target_type: str = Field(default="plate", description="Type of target for this event, 'plate' if ANPR")
+    target_type: str = Field(
+        default="plate",
+        description="Type of target for this event, 'plate' if ANPR, best always given. Any other type, such as 'face' or "
+        "'scene_change', is published as a Home Assistant event entity rather than a sensor, and has no plate lookups or "
+        "corrections. 'upload' counts every file arriving in the watch path, as a sensor of the last upload, without "
+        "publishing any events, told apart by id rather than camera. Defaults to 'plate', so configurations "
+        "from before other events were supported still work",
+    )
     region: str | None = Field(default="UK", description="Region for applying correction, normalization rules")
-    default_description: str = Field(default="Unknown vehicle", description="Default description if no known match found")
+    default_description: str | None = Field(
+        default=None,
+        description="Default description if no known match found, 'Unknown vehicle' for plates, otherwise from the event name",
+    )
     icon: str | None = Field(
-        default="mdi:car-back",
-        description="Default icon to provide for Home Assistant sensors",
+        default=None,
+        description="Default icon to provide for Home Assistant entities, mdi:car-back for plates, mdi:folder-upload for "
+        "uploads, otherwise mdi:cctv",
     )
     watch_path: Path = Field(default=Path(), description="File system directory to watch")
     watch_tree: bool = Field(
@@ -64,11 +132,25 @@ class EventSettings(BaseModel):
     )
     image_name_re: re.Pattern[str] = Field(
         default=re.compile(r"(?P<dt>[0-9]{17})_(?P<target>[A-Z0-9]+)_(?P<event>VEHICLE_DETECTION)\.(?P<ext>jpg|png|gif|jpeg)"),
-        description="Regular expression to find datetime, file extension and target from image name",
+        description="Regular expression to find datetime, file extension and target from image name. The target group "
+        "is only required for plates, so events without one, such as faces, are published with their capture time as state. "
+        "For uploads, any file name by default, with no datetime needed",
+    )
+    secondary_image_event: str | None = Field(
+        default=None,
+        description="Value of the image name's event group for a second image of the same capture, such as "
+        "FACE_BACKGROUND, published as its own image entity rather than as another event",
+    )
+    min_event_gap_seconds: int = Field(
+        default=0,
+        description="For events without a target, such as faces, minimum seconds after one event before another is "
+        "published, so several images of the same face are one event; 0 to publish every image. Plates use the "
+        "tracker's min_visit_gap_seconds",
     )
     image_url_base: str | None = Field(default=None, description="Base URL to turn a file name into a web link")
     ocr_field_ids: list[str] = Field(
-        default_factory=lambda: ["hik_direction"], description="OCR field definitions to find in image"
+        default_factory=lambda: ["hik_direction"],
+        description="OCR field definitions to find in image, the Hikvision vehicle direction for plates, otherwise none",
     )
     autoclear: AutoClearSettings = AutoClearSettings()
     auto_match_tolerance: int = Field(
@@ -84,6 +166,11 @@ class EventSettings(BaseModel):
         description="Max Levenshtein distance from last known-good plate to trigger correction; 0 to disable",
     )
 
+    @field_validator("event", "camera", "target_type", "id")
+    @classmethod
+    def validate_names(cls, v: str | None, info: ValidationInfo) -> str | None:
+        return None if v is None else check_name(v, str(info.field_name))
+
     @field_validator("image_url_base")
     @classmethod
     def validate_image_url_base(cls, v: str | None) -> str | None:
@@ -96,14 +183,62 @@ class EventSettings(BaseModel):
             )
         return v
 
-    @field_validator("image_name_re")
+    @model_validator(mode="before")
     @classmethod
-    def validate_image_name_re(cls, v: re.Pattern[str]) -> re.Pattern[str]:
-        required = {"dt", "target"}
-        missing = required - set(v.groupindex)
-        if missing:
-            raise ValueError(f"image_name_re is missing required named groups: {sorted(missing)}")
-        return v
+    def non_plate_defaults(cls, data: Any) -> Any:
+        """Other events don't get the plate defaults, an 'anpr' event name and the vehicle direction OCR"""
+        if isinstance(data, dict):
+            target_type: Any = data.get("target_type", TARGET_TYPE_PLATE)
+            if target_type != TARGET_TYPE_UPLOAD and data.get("camera") is None:
+                data = {**data, "camera": DEFAULT_CAMERA}
+            if target_type != TARGET_TYPE_PLATE:
+                data = {**data}
+                data.setdefault("event", target_type)
+                data.setdefault("ocr_field_ids", [])
+                if target_type == TARGET_TYPE_UPLOAD:
+                    data.setdefault("image_name_re", UPLOAD_NAME_RE)
+        return data
+
+    @model_validator(mode="after")
+    def validate_target_groups(self) -> "EventSettings":
+        groups = set(self.image_name_re.groupindex)
+        # uploads aren't read for their capture time, so can be any file
+        if "dt" not in groups and not self.is_upload:
+            raise ValueError("image_name_re is missing required named groups: ['dt']")
+        if self.target_type == TARGET_TYPE_PLATE and "target" not in groups:
+            raise ValueError(
+                "image_name_re is missing required named groups: ['target']. "
+                "For events other than plates, set target_type, such as target_type: scene_change"
+            )
+        if self.id is not None and not self.is_upload:
+            raise ValueError("id is only for uploads, other events are told apart by their event and camera")
+        if self.secondary_image_event and "event" not in groups:
+            raise ValueError("secondary_image_event needs an 'event' named group in image_name_re")
+        if self.default_description is None:
+            self.default_description = "Unknown vehicle" if self.is_plate else self.event.replace("_", " ").capitalize()
+        if self.icon is None:
+            self.icon = "mdi:car-back" if self.is_plate else "mdi:folder-upload" if self.is_upload else "mdi:cctv"
+        return self
+
+    @property
+    def is_plate(self) -> bool:
+        """Plate events are Home Assistant sensors, any other kind of event is an event entity"""
+        return self.target_type == TARGET_TYPE_PLATE
+
+    @property
+    def is_upload(self) -> bool:
+        """Uploads are counted, as a sensor of the last one, but never published as events"""
+        return self.target_type == TARGET_TYPE_UPLOAD
+
+    @property
+    def upload_name(self) -> str:
+        """Name of an upload's entity, topics and counts, by event and id, as uploads aren't tied to a camera"""
+        return f"{self.event}_{self.id}" if self.id else self.event
+
+    @property
+    def has_target(self) -> bool:
+        """Whether image names identify a target, such as a plate, or only that something was seen, such as a face"""
+        return "target" in self.image_name_re.groupindex
 
 
 class HomeAssistantSettings(BaseModel):
@@ -116,6 +251,11 @@ class HomeAssistantSettings(BaseModel):
     )
     image_entity: bool = Field(default=True, description="Create an Image entity via MQTT discovery")
     camera_entity: bool = Field(default=True, description="Create a Camera entity via MQTT discovery")
+    remove_stale_entities: bool = Field(
+        default=True,
+        description="At startup, remove Home Assistant entities this instance created before but no longer has, such as "
+        "for events removed from the configuration",
+    )
 
 
 class CacheType(StrEnum):
@@ -367,6 +507,15 @@ class Settings(BaseSettings):
                         member["target_type"] = target_type
         return data
 
+    @model_validator(mode="after")
+    def unique_upload_events(self) -> "Settings":
+        """Reject uploads sharing a name, since without a camera, they'd share an entity and counts"""
+        names: list[str] = [event.upload_name for event in self.events if event.is_upload]
+        duplicates: list[str] = sorted({name for name in names if names.count(name) > 1})
+        if duplicates:
+            raise ValueError(f"each upload needs its own id, such as 'id: shed', but more than one is named {duplicates}")
+        return self
+
     @classmethod
     def settings_customise_sources(
         cls,
@@ -384,3 +533,45 @@ class Settings(BaseSettings):
             YamlConfigSettingsSource(settings_cls),
             init_settings,
         )
+
+
+SOURCE_LABELS: Final[dict[type[PydanticBaseSettingsSource], str]] = {
+    CliSettingsSource: "command line",
+    EnvSettingsSource: "environment variable",
+    DotEnvSettingsSource: "dotenv file",
+    NestedSecretsSettingsSource: "secrets",
+    YamlConfigSettingsSource: "config file",
+    InitSettingsSource: "init",
+}
+
+
+def setting_source(settings_cls: type[BaseSettings], *path: str) -> str | None:
+    """Name the highest priority settings source that supplies the value at path, e.g. ("mqtt", "pass")
+
+    Diagnostic only, so an env var silently overriding the config file can be spotted; never exposes the value.
+    """
+    try:
+        sources = settings_cls.settings_customise_sources(
+            settings_cls,
+            init_settings=InitSettingsSource(settings_cls, init_kwargs={}),
+            env_settings=EnvSettingsSource(settings_cls),
+            dotenv_settings=DotEnvSettingsSource(settings_cls),
+            file_secret_settings=SecretsSettingsSource(settings_cls),
+        )
+    except Exception:
+        return None
+    for source in sources:
+        if _source_value(source, path) is not None:
+            return SOURCE_LABELS.get(type(source), type(source).__name__)
+    return None
+
+
+def _source_value(source: PydanticBaseSettingsSource, path: tuple[str, ...]) -> Any:
+    """Value a single settings source supplies at path, or None if it doesn't, or can't be read"""
+    try:
+        value: Any = source()
+        for key in path:
+            value = value[key]
+    except Exception:
+        return None
+    return value

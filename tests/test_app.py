@@ -36,6 +36,14 @@ def test_on_connect_not_authorized() -> None:
     on_connect(Mock(), None, Mock(), rc)
 
 
+def test_on_connect_bad_credentials_v5() -> None:
+    client = Mock()
+    on_connect(
+        client, {"availability_topic": "anpr2mqtt/availability"}, Mock(), _make_rc("Bad user name or password", eq_zero=False)
+    )
+    client.publish.assert_not_called()
+
+
 def test_on_connect_failure() -> None:
     rc = _make_rc("Connection Refused", eq_zero=False)
     on_connect(Mock(), None, Mock(), rc)
@@ -101,6 +109,7 @@ def _make_mock_settings(protocol: str = "3.11", events: list[EventSettings] | No
     settings.mqtt.user = "test"
     settings.mqtt.password = "pass"  # ruff: ignore[hardcoded-password-string]
     settings.mqtt.topic_root = "anpr2mqtt"
+    settings.mqtt.client_id = "anpr2mqtt"
     settings.homeassistant = HomeAssistantSettings(status_topic="homeassistant/status")
     settings.frigate = FrigateSettings()
     settings.events = events if events is not None else []
@@ -132,6 +141,29 @@ def test_main_loop_minimal() -> None:
     mock_observer.stop.assert_called_once()
     mock_client.will_set.assert_called_once_with("anpr2mqtt/availability", payload="offline", qos=1, retain=True)
     mock_client.disconnect.assert_called_once()
+
+
+def test_main_loop_mqtt_client_id() -> None:
+    """The configured client id is used, so parallel instances don't knock each other off the broker."""
+    mock_settings = _make_mock_settings()
+    mock_settings.mqtt.client_id = "anpr2mqtt-test"
+    mock_observer = Mock()
+    mock_observer.is_alive.return_value = False
+
+    with (
+        patch("anpr2mqtt.app.Settings", return_value=mock_settings),
+        patch("anpr2mqtt.app.mqtt.Client", return_value=Mock()) as mock_client_class,
+        patch("anpr2mqtt.app.Observer", return_value=mock_observer),
+    ):
+        main_loop()
+
+    assert mock_client_class.call_args.kwargs["client_id"] == "anpr2mqtt-test"
+
+
+def test_mqtt_client_id_default() -> None:
+    from anpr2mqtt.settings import MQTTSettings
+
+    assert MQTTSettings(user="u", password="p").client_id == "anpr2mqtt"  # ruff: ignore[hardcoded-password-func-arg]
 
 
 def test_main_loop_mqtt_protocol_31() -> None:
@@ -223,6 +255,42 @@ def test_main_loop_with_events(tmp_path: Path) -> None:
         main_loop()
 
     mock_observer.schedule.assert_called_once()
+
+
+def test_main_loop_upload_event_only_counted(tmp_path: Path) -> None:
+    """An upload event gets an upload handler and sensor, with no camera, image or event entities."""
+    import json
+
+    from anpr2mqtt.settings import EventSettings, TrackerSettings
+    from anpr2mqtt.upload_handler import UploadHandler
+
+    (tmp_path / "in" / "sub").mkdir(parents=True)
+    (tmp_path / "in" / "a.jpg").write_bytes(b"x")
+    (tmp_path / "in" / "sub" / "b.jpg").write_bytes(b"x")
+    event_config = EventSettings(id="ftp", target_type="upload", watch_path=tmp_path / "in", watch_tree=True)
+    mock_settings = _make_mock_settings(events=[event_config])
+    mock_settings.tracker = TrackerSettings(data_dir=tmp_path / "data")
+    mock_client = Mock()
+    mock_observer = Mock()
+    mock_observer.is_alive.return_value = False
+
+    with (
+        patch("anpr2mqtt.app.Settings", return_value=mock_settings),
+        patch("anpr2mqtt.app.mqtt.Client", return_value=mock_client),
+        patch("anpr2mqtt.app.Observer", return_value=mock_observer),
+    ):
+        main_loop()
+
+    mock_observer.schedule.assert_called_once()
+    handler, path = mock_observer.schedule.call_args.args
+    assert isinstance(handler, UploadHandler)
+    assert path == str((tmp_path / "in").resolve())
+    assert mock_observer.schedule.call_args.kwargs["recursive"] is True
+    discovery = [c.args[0] for c in mock_client.publish.call_args_list if c.args[0].startswith("homeassistant/")]
+    assert discovery == ["homeassistant/sensor/uploads/upload_ftp/config"]
+    states = [c for c in mock_client.publish.call_args_list if c.args[0] == "anpr2mqtt/uploads/upload_ftp/state"]
+    first = json.loads(states[0].kwargs["payload"])
+    assert (first["total"], first["current"]) == (0, 2), "files already there found by the startup scan"
 
 
 def test_main_loop_routes_linked_frigate_camera(tmp_path: Path) -> None:
@@ -528,3 +596,62 @@ def test_main_loop_verifies_ocr_only_when_used(
         main_loop()
 
     assert verify.called is called
+
+
+def test_main_loop_publishes_plates_as_sensors_and_others_as_events(tmp_path: Path) -> None:
+    plate = EventSettings(camera="cam1", event="anpr", watch_path=tmp_path, ocr_field_ids=[])
+    scene = EventSettings(
+        camera="cam1",
+        event="scene_change",
+        target_type="scene_change",
+        watch_path=tmp_path,
+        image_name_re=re.compile(r"(?P<dt>[0-9]{17})_(?P<event>SCENE_CHANGE_DETECTION)\.(?P<ext>jpg)"),
+        ocr_field_ids=[],
+    )
+    settings = _make_mock_settings(events=[scene, plate])
+    settings.cameras = [CameraSettings(name="cam1")]
+    settings.ocr = OCRSettings(verify_on_startup=False)
+    settings.image = ImageSettings()
+    settings.dvla = DVLASettings()
+    settings.tracker = TrackerSettings(data_dir=tmp_path)
+    client = Mock()
+    observer = Mock()
+    observer.is_alive.return_value = False
+
+    with (
+        patch("anpr2mqtt.app.Settings", return_value=settings),
+        patch("anpr2mqtt.app.mqtt.Client", return_value=client),
+        patch("anpr2mqtt.app.Observer", return_value=observer),
+    ):
+        main_loop()
+
+    topics = [c.args[0] for c in client.publish.call_args_list]
+    assert "homeassistant/sensor/cam1/anpr/config" in topics
+    assert "homeassistant/event/cam1/scene_change/config" in topics
+    assert "homeassistant/event/cam1/anpr/config" not in topics
+    removed = [c for c in client.publish.call_args_list if c.args[0] == "homeassistant/sensor/cam1/scene_change/config"]
+    assert [c.kwargs["payload"] for c in removed] == [""], "an old sensor for the scene event is removed, not made"
+
+
+@pytest.mark.parametrize("event_fails", [False, True])
+def test_main_loop_sweeps_stale_entities_only_if_all_events_started(tmp_path: Path, event_fails: bool) -> None:
+    settings = _make_mock_settings(events=[EventSettings(camera="cam1", target_type="plate", watch_path=tmp_path)])
+    settings.cameras = [CameraSettings(name="cam1")]
+    settings.ocr = OCRSettings(verify_on_startup=False)
+    settings.image = ImageSettings()
+    settings.dvla = DVLASettings()
+    settings.tracker = TrackerSettings(data_dir=tmp_path)
+    observer = Mock()
+    observer.is_alive.return_value = False
+
+    with (
+        patch("anpr2mqtt.app.Settings", return_value=settings),
+        patch("anpr2mqtt.app.mqtt.Client", return_value=Mock()),
+        patch("anpr2mqtt.app.Observer", return_value=observer),
+        patch("anpr2mqtt.app.EventHandler", side_effect=RuntimeError("boom") if event_fails else None),
+        patch("anpr2mqtt.app.threading.Thread") as thread,
+    ):
+        main_loop()
+
+    sweeps = [c for c in thread.call_args_list if c.kwargs.get("name") == "hass-sweep"]
+    assert len(sweeps) == (0 if event_fails else 1)
