@@ -52,7 +52,6 @@ plugins:
       skip_downloads: True
   - autorefs
   - pagetree
-  - optimize
   - tags
   - meta-descriptions
   - social:
