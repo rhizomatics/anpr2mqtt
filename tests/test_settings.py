@@ -223,7 +223,10 @@ def test_id_only_for_uploads() -> None:
 
 
 def test_upload_name_may_repeat_another_kind_of_event() -> None:
-    events = [{"camera": "a", "target_type": "face", "event": "upload"}, {"target_type": "upload", "watch_path": "/ftp"}]
+    events = [
+        {"camera": "a", "target_type": "face", "event": "upload"},
+        {"target_type": "upload", "watch_path": "/ftp"},
+    ]
     assert len(_settings(events).events) == 2
 
 

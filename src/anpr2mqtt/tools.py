@@ -73,7 +73,9 @@ class DVLATool(BaseModel):
             print("Error: DVLA API key required (--dvla.api_key or DVLA__API_KEY env var)")  # ruff: ignore[print]
             return
         print(  # ruff: ignore[print]
-            "Caching for {} at {}".format(self.dvla.cache_ttl, "in memory" if not self.dvla.cache_dir else self.dvla.cache_dir)
+            "Caching for {} at {}".format(
+                self.dvla.cache_ttl, "in memory" if not self.dvla.cache_dir else self.dvla.cache_dir
+            )
         )
         client = DVLAClient(
             api_key=self.dvla.api_key,

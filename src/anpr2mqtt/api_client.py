@@ -39,7 +39,10 @@ class DVLAClient(APIClient):
                 file_cache: FileCache = FileCache(cache_name=str(cache_dir), use_cache_dir=True)
                 log.debug("Caching DVLA at %s for %s", file_cache.cache_dir, cache_ttl)
                 self.cache_session = _CachedSession(
-                    cache_name="dvla_cache", allowable_methods=["GET", "POST"], expire_after=cache_ttl, backend=file_cache
+                    cache_name="dvla_cache",
+                    allowable_methods=["GET", "POST"],
+                    expire_after=cache_ttl,
+                    backend=file_cache,
                 )
             except Exception as e:
                 log.error("Unable to configure file system caching, reverting to in memory: %s", e)
@@ -94,7 +97,9 @@ class DVLAClient(APIClient):
                             "created": created_at.isoformat() if created_at else None,
                         },
                         "plate": plate,
-                        "description": f"{plate.get('colour', '').title()} {plate.get('make', '').title()}" if plate else None,
+                        "description": f"{plate.get('colour', '').title()} {plate.get('make', '').title()}"
+                        if plate
+                        else None,
                         "success": True,
                     }
 

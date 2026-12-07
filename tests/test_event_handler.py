@@ -149,7 +149,9 @@ def test_process_image_broken_file(tmp_path: Path) -> None:
 
 def test_examine_file_valid() -> None:
     fixture = Path("fixtures") / "20250602103045407_B4DM3N_VEHICLE_DETECTION.jpg"
-    pattern = re.compile(r"(?P<dt>[0-9]{17})_(?P<target>[A-Z0-9]+)_(?P<event>VEHICLE_DETECTION)\.(?P<ext>jpg|png|gif|jpeg)")
+    pattern = re.compile(
+        r"(?P<dt>[0-9]{17})_(?P<target>[A-Z0-9]+)_(?P<event>VEHICLE_DETECTION)\.(?P<ext>jpg|png|gif|jpeg)"
+    )
     result = examine_file(fixture, pattern)
     assert result is not None
     assert result.target == "B4DM3N"
@@ -312,7 +314,11 @@ def test_on_closed_ignored_target(event_handler: EventHandler) -> None:
 
 def test_on_closed_with_api_client(event_handler: EventHandler) -> None:
     mock_api = Mock()
-    mock_api.lookup.return_value = {"plate": {"make": "FORD", "colour": "BLUE"}, "success": True, "description": "Blue Ford"}
+    mock_api.lookup.return_value = {
+        "plate": {"make": "FORD", "colour": "BLUE"},
+        "success": True,
+        "description": "Blue Ford",
+    }
     event_handler.api_client = mock_api
     event_handler.event_config = EventSettings(
         camera="test_cam",
@@ -528,7 +534,9 @@ def test_event_handler_init_with_dvla_api_key(tmp_path: Path) -> None:
             image_config=ImageSettings(),
             tracker=Tracker("testing", TrackerSettings(data_dir=tmp_path)),
             ocr_config=OCRSettings(),
-            event_config=EventSettings(camera="cam", event="anpr", watch_path=tmp_path, target_type="plate", ocr_field_ids=[]),
+            event_config=EventSettings(
+                camera="cam", event="anpr", watch_path=tmp_path, target_type="plate", ocr_field_ids=[]
+            ),
         )
     mock_dvla_cls.assert_called_once()
     assert handler.api_client is mock_dvla_cls.return_value
@@ -560,7 +568,9 @@ def test_on_closed_image_format_none(event_handler: EventHandler) -> None:
     event.src_path = "fixtures/20250602103045407_B4DM3N_VEHICLE_DETECTION.jpg"
     event.event_type = "closed"
     event.is_directory = False
-    fake_info = ImageInfo(target="B4DM3N", event="VEHICLE_DETECTION", timestamp=dt.datetime.now(tz=dt.UTC), ext=None, size=100)
+    fake_info = ImageInfo(
+        target="B4DM3N", event="VEHICLE_DETECTION", timestamp=dt.datetime.now(tz=dt.UTC), ext=None, size=100
+    )
     with (
         patch("anpr2mqtt.event_handler.examine_file", return_value=fake_info),
         patch("anpr2mqtt.event_handler.process_image", return_value=Image.new("RGB", (10, 10))),

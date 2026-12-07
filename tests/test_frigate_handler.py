@@ -225,7 +225,8 @@ def test_process_event_missing_plate_skipped(handler: FrigateHandler, mock_publi
 def test_process_event_low_score_skipped(handler: FrigateHandler, mock_publisher: Mock) -> None:
     # int(0) = 0 < min_score 0.70 → filtered
     handler._process_event(
-        "frigate/events", _make_payload(after={"recognized_license_plate": "AB12CDE", "recognized_license_plate_score": 0})
+        "frigate/events",
+        _make_payload(after={"recognized_license_plate": "AB12CDE", "recognized_license_plate_score": 0}),
     )
     mock_publisher.post_state_message.assert_not_called()
 
@@ -636,7 +637,9 @@ def test_process_event_updates_good_plate_cache_on_dvla_success(handler: Frigate
 # --- duplicate visit suppression ---
 
 
-def test_process_event_duplicate_visit_suppressed(handler: FrigateHandler, mock_publisher: Mock, mock_tracker: Mock) -> None:
+def test_process_event_duplicate_visit_suppressed(
+    handler: FrigateHandler, mock_publisher: Mock, mock_tracker: Mock
+) -> None:
     mock_tracker.record.return_value = {"previous_sightings": 1, "is_new_visit": False}
     with patch.object(handler, "_get_event_image", return_value=None), patch.object(handler, "_schedule_autoclear"):
         handler._process_event("frigate/events", _make_payload(event_id="dup-test"))

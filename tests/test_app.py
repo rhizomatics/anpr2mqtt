@@ -39,7 +39,10 @@ def test_on_connect_not_authorized() -> None:
 def test_on_connect_bad_credentials_v5() -> None:
     client = Mock()
     on_connect(
-        client, {"availability_topic": "anpr2mqtt/availability"}, Mock(), _make_rc("Bad user name or password", eq_zero=False)
+        client,
+        {"availability_topic": "anpr2mqtt/availability"},
+        Mock(),
+        _make_rc("Bad user name or password", eq_zero=False),
     )
     client.publish.assert_not_called()
 
@@ -225,7 +228,14 @@ def test_main_loop_mqtt_connect_fails() -> None:
 
 def test_main_loop_with_events(tmp_path: Path) -> None:
     """main_loop with one event schedules a watchdog handler."""
-    from anpr2mqtt.settings import CameraSettings, DVLASettings, EventSettings, ImageSettings, OCRSettings, TrackerSettings
+    from anpr2mqtt.settings import (
+        CameraSettings,
+        DVLASettings,
+        EventSettings,
+        ImageSettings,
+        OCRSettings,
+        TrackerSettings,
+    )
 
     event_config = EventSettings(
         camera="cam1",
@@ -467,7 +477,14 @@ def test_main_loop_observer_loop_enters_body() -> None:
 
 def test_main_loop_camera_name_mismatch(tmp_path: Path) -> None:
     """Camera list contains a non-matching name → falls through to CameraSettings default (line 113->112)."""
-    from anpr2mqtt.settings import CameraSettings, DVLASettings, EventSettings, ImageSettings, OCRSettings, TrackerSettings
+    from anpr2mqtt.settings import (
+        CameraSettings,
+        DVLASettings,
+        EventSettings,
+        ImageSettings,
+        OCRSettings,
+        TrackerSettings,
+    )
 
     event_config = EventSettings(
         camera="target_cam",
@@ -533,7 +550,10 @@ def test_main_loop_event_handler_setup_exception(tmp_path: Path) -> None:
 
 def test_on_connect_resubscribes_tracked_topics() -> None:
     client = Mock()
-    userdata = {"availability_topic": "anpr2mqtt/availability", "subscriptions": ["homeassistant/status", "frigate/events"]}
+    userdata = {
+        "availability_topic": "anpr2mqtt/availability",
+        "subscriptions": ["homeassistant/status", "frigate/events"],
+    }
     on_connect(client, userdata, Mock(), _make_rc("Success", eq_zero=True))
     assert [c.args[0] for c in client.subscribe.call_args_list] == ["homeassistant/status", "frigate/events"]
 

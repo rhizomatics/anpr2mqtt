@@ -86,7 +86,9 @@ class HomeAssistantPublisher:
         reason_code_list: list[ReasonCode],
         properties: Properties | None = None,
     ) -> None:
-        log.debug("on_subscribe, userdata=%s, mid=%s, reasons=%s, properties=%s", userdata, mid, reason_code_list, properties)
+        log.debug(
+            "on_subscribe, userdata=%s, mid=%s, reasons=%s, properties=%s", userdata, mid, reason_code_list, properties
+        )
 
     def on_unsubscribe(
         self,
@@ -96,7 +98,13 @@ class HomeAssistantPublisher:
         reason_code_list: list[ReasonCode],
         properties: Properties | None = None,
     ) -> None:
-        log.debug("on_unsubscribe, userdata=%s, mid=%s, reasons=%s, properties=%s", userdata, mid, reason_code_list, properties)
+        log.debug(
+            "on_unsubscribe, userdata=%s, mid=%s, reasons=%s, properties=%s",
+            userdata,
+            mid,
+            reason_code_list,
+            properties,
+        )
 
     def on_message(self, _client: mqtt.Client, _userdata: Any, msg: mqtt.MQTTMessage) -> None:
         """Callback for incoming MQTT messages"""  # ruff: ignore[non-imperative-mood]
@@ -111,7 +119,10 @@ class HomeAssistantPublisher:
                     self.hass_online = True
                     # off the paho network thread, since the jittered sleeps would stall keepalives and Frigate events
                     threading.Thread(
-                        target=self.republish_discovery, args=(f"{msg.topic}_{decoded}",), name="hass-republish", daemon=True
+                        target=self.republish_discovery,
+                        args=(f"{msg.topic}_{decoded}",),
+                        name="hass-republish",
+                        daemon=True,
                     ).start()
                 else:
                     log.info("Home Assistant online")
@@ -358,7 +369,8 @@ class HomeAssistantPublisher:
             },
             "unique_id": f"{event_config.event}_{camera.name}",
             # plates keep their _anpr suffix, so existing entity ids don't change
-            "default_entity_id": f"camera.{event_config.event}_{camera.name}" + ("_anpr" if event_config.is_plate else ""),
+            "default_entity_id": f"camera.{event_config.event}_{camera.name}"
+            + ("_anpr" if event_config.is_plate else ""),
             "topic": image_topic,
             "json_attributes_topic": state_topic,
             "icon": event_config.icon,
@@ -400,7 +412,9 @@ class HomeAssistantPublisher:
         self.republish[topic] = payload
         log.info("Published HA MQTT target sensor Discovery message to %s", topic)
 
-    def publish_target_state(self, state_topic: str, time_analysis: dict[str, Any], description: str | None = None) -> None:
+    def publish_target_state(
+        self, state_topic: str, time_analysis: dict[str, Any], description: str | None = None
+    ) -> None:
         payload: dict[str, Any] = {**time_analysis}
         if description:
             payload["description"] = description
@@ -417,7 +431,8 @@ class HomeAssistantPublisher:
             payload["availability_topic"] = self.availability_topic
 
     def add_device_info(self, payload: dict[str, Any], camera: CameraSettings) -> None:
-        # manufacturer and model together say for certain that a device is anpr2mqtt's, for integrations that build on it
+        # manufacturer and model together say for certain that a device is anpr2mqtt's,
+        # for integrations that build on it
         payload["dev"] = {
             "name": f"anpr2mqtt on {camera.name}",
             "sw_version": anpr2mqtt.version,  # pyright: ignore[reportAttributeAccessIssue]
@@ -450,7 +465,9 @@ class HomeAssistantPublisher:
         event_topic: str | None = None,
     ) -> None:
         """State, retained for attributes, and with event_topic, an event entity's event, for each sighting"""
-        payload: dict[str, Any] = sighting.as_dict() if sighting else {"target": None, "target_type": event_config.target_type}
+        payload: dict[str, Any] = (
+            sighting.as_dict() if sighting else {"target": None, "target_type": event_config.target_type}
+        )
         if payload.get("description") is None:
             payload["description"] = event_config.default_description
         payload.update(
@@ -501,7 +518,9 @@ class HomeAssistantPublisher:
         except Exception as e:
             log.error("Failed to publish event %s: %s", payload, e, exc_info=1)
 
-    def _publish_state(self, topic: str, payload: dict[str, Any], event_config: EventSettings, camera: CameraSettings) -> None:
+    def _publish_state(
+        self, topic: str, payload: dict[str, Any], event_config: EventSettings, camera: CameraSettings
+    ) -> None:
         if self.image_stats:
             payload["images"] = self.image_stats.attributes(ImageStats.event_key(event_config.event, camera.name))
         msg: str = json.dumps(payload)

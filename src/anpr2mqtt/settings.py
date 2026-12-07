@@ -27,7 +27,8 @@ DEFAULT_CAMERA: Final[str] = "driveway"
 # Names used in MQTT topics, Home Assistant discovery and entity ids, and file paths: no topic separators or wildcards,
 # path separators, dots, spaces or anything else Home Assistant discovery would reject
 NAME_RE: Final[re.Pattern[str]] = re.compile(r"[A-Za-z0-9_-]{1,64}")
-# Targets, such as plates, also name sighting history files, and may come from untrusted MQTT messages, such as Frigate's
+# Targets, such as plates, also name sighting history files, and may come from untrusted MQTT messages,
+# such as Frigate's
 TARGET_ID_RE: Final[re.Pattern[str]] = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _-]{0,31}")
 # Frigate event ids, such as 1790171055.400738-28axk4, used in Frigate API URLs
 FRIGATE_EVENT_ID_RE: Final[re.Pattern[str]] = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
@@ -100,7 +101,8 @@ class EventSettings(BaseModel):
     )
     event: str = Field(
         default="anpr",
-        description="Identifier of the event, used in MQTT topics and entity ids, 'anpr' for plates, otherwise the target_type",
+        description="Identifier of the event, used in MQTT topics and entity ids, 'anpr' for plates, "
+        "otherwise the target_type",
     )
     id: str | None = Field(
         default=None,
@@ -110,31 +112,35 @@ class EventSettings(BaseModel):
     description: str | None = Field(default=None, description="Free text description of event")
     target_type: str = Field(
         default="plate",
-        description="Type of target for this event, 'plate' if ANPR, best always given. Any other type, such as 'face' or "
-        "'scene_change', is published as a Home Assistant event entity rather than a sensor, and has no plate lookups or "
-        "corrections. 'upload' counts every file arriving in the watch path, as a sensor of the last upload, without "
-        "publishing any events, told apart by id rather than camera. Defaults to 'plate', so configurations "
-        "from before other events were supported still work",
+        description="Type of target for this event, 'plate' if ANPR, best always given. Any other type, "
+        "such as 'face' or 'scene_change', is published as a Home Assistant event entity rather than a sensor, "
+        "and has no plate lookups or corrections. 'upload' counts every file arriving in the watch path, "
+        "as a sensor of the last upload, without publishing any events, told apart by id rather than camera. "
+        "Defaults to 'plate', so configurations from before other events were supported still work",
     )
     region: str | None = Field(default="UK", description="Region for applying correction, normalization rules")
     default_description: str | None = Field(
         default=None,
-        description="Default description if no known match found, 'Unknown vehicle' for plates, otherwise from the event name",
+        description="Default description if no known match found, 'Unknown vehicle' for plates, "
+        "otherwise from the event name",
     )
     icon: str | None = Field(
         default=None,
-        description="Default icon to provide for Home Assistant entities, mdi:car-back for plates, mdi:folder-upload for "
-        "uploads, otherwise mdi:cctv",
+        description="Default icon to provide for Home Assistant entities, mdi:car-back for plates, "
+        "mdi:folder-upload for uploads, otherwise mdi:cctv",
     )
     watch_path: Path = Field(default=Path(), description="File system directory to watch")
     watch_tree: bool = Field(
         default=False, description="Watch directory tree at path, or false for only the root watch_path directory"
     )
     image_name_re: re.Pattern[str] = Field(
-        default=re.compile(r"(?P<dt>[0-9]{17})_(?P<target>[A-Z0-9]+)_(?P<event>VEHICLE_DETECTION)\.(?P<ext>jpg|png|gif|jpeg)"),
-        description="Regular expression to find datetime, file extension and target from image name. The target group "
-        "is only required for plates, so events without one, such as faces, are published with their capture time as state. "
-        "For uploads, any file name by default, with no datetime needed",
+        default=re.compile(
+            r"(?P<dt>[0-9]{17})_(?P<target>[A-Z0-9]+)_(?P<event>VEHICLE_DETECTION)\.(?P<ext>jpg|png|gif|jpeg)"
+        ),
+        description="Regular expression to find datetime, file extension and target from image name. "
+        "The target group is only required for plates, so events without one, such as faces, "
+        "are published with their capture time as state. For uploads, any file name by default, "
+        "with no datetime needed",
     )
     secondary_image_event: str | None = Field(
         default=None,
@@ -150,12 +156,14 @@ class EventSettings(BaseModel):
     image_url_base: str | None = Field(default=None, description="Base URL to turn a file name into a web link")
     ocr_field_ids: list[str] = Field(
         default_factory=lambda: ["hik_direction"],
-        description="OCR field definitions to find in image, the Hikvision vehicle direction for plates, otherwise none",
+        description="OCR field definitions to find in image, the Hikvision vehicle direction for plates, "
+        "otherwise none",
     )
     autoclear: AutoClearSettings = AutoClearSettings()
     auto_match_tolerance: int = Field(
         default=1,
-        description="Maximum tolerance for auto matching against known plates, using Levenshtein, 0 to disable fuzzy matching",
+        description="Maximum tolerance for auto matching against known plates, using Levenshtein, "
+        "0 to disable fuzzy matching",
     )
     good_read_ttl: int = Field(
         default=60,
@@ -244,7 +252,8 @@ class EventSettings(BaseModel):
 class HomeAssistantSettings(BaseModel):
     discovery_topic_root: str = "homeassistant"
     status_topic: str = Field(
-        default="homeassistant/status", description="HomeAssistant status topic, where birth and will messages are posted"
+        default="homeassistant/status",
+        description="HomeAssistant status topic, where birth and will messages are posted",
     )
     device_creation: bool = Field(
         default=True, description="Create a Home Assistant Device and associate the event sensors and images to it"
@@ -253,8 +262,8 @@ class HomeAssistantSettings(BaseModel):
     camera_entity: bool = Field(default=True, description="Create a Camera entity via MQTT discovery")
     remove_stale_entities: bool = Field(
         default=True,
-        description="At startup, remove Home Assistant entities this instance created before but no longer has, such as "
-        "for events removed from the configuration",
+        description="At startup, remove Home Assistant entities this instance created before but no longer has, "
+        "such as for events removed from the configuration",
     )
 
 
@@ -265,7 +274,9 @@ class CacheType(StrEnum):
 
 class DVLASettings(BaseModel):
     api_key: str | None = Field(default=None, description="DVLA issued API key")
-    cache_ttl: int = Field(default=86400, description="Time to live for cached DVLA API results, in seconds, default 1 day")
+    cache_ttl: int = Field(
+        default=86400, description="Time to live for cached DVLA API results, in seconds, default 1 day"
+    )
     cache_type: CacheType = Field(default=CacheType.FILE, description="Cache implementation, MEMORY or FILE")
     cache_dir: Path | None = Field(default=Path("/data/cache"), description="Cache directory")
     verify_plate: str | None = Field(default=None, description="Plate to check at startup to verify API")
@@ -390,7 +401,9 @@ _PRIORITY_BY_GROUP: dict[str, str] = {"known": "medium", "dangerous": "critical"
 
 class TargetGroup(BaseModel):
     name: str = Field(description="Name of the target group, for example 'known'")
-    priority: str = Field(default="medium", description="Priority to report on MQTT message for sightings of this group")
+    priority: str = Field(
+        default="medium", description="Priority to report on MQTT message for sightings of this group"
+    )
     lookup: bool = Field(
         default=False, description="Lookup registration plate using API, defaults to False for configured plates"
     )
@@ -513,7 +526,9 @@ class Settings(BaseSettings):
         names: list[str] = [event.upload_name for event in self.events if event.is_upload]
         duplicates: list[str] = sorted({name for name in names if names.count(name) > 1})
         if duplicates:
-            raise ValueError(f"each upload needs its own id, such as 'id: shed', but more than one is named {duplicates}")
+            raise ValueError(
+                f"each upload needs its own id, such as 'id: shed', but more than one is named {duplicates}"
+            )
         return self
 
     @classmethod

@@ -35,7 +35,9 @@ class Normalizer:
         self.target_type: str | None = target_type
         self.region: str | None = region
         self.rules: dict[str, RegionRules] = {
-            name: rule for name, rule in RULES.items() if (rule.target_type == self.target_type and rule.region == self.region)
+            name: rule
+            for name, rule in RULES.items()
+            if (rule.target_type == self.target_type and rule.region == self.region)
         }
 
     def _digit_swapped(self, plate: str, digit_pos: Collection[int], alpha_pos: Collection[int]) -> str | None:
@@ -68,7 +70,8 @@ class Normalizer:
                 # only 1 alternative so far
                 alt = self._digit_swapped(plate, digit_pos=rule.digit_pos, alpha_pos=rule.alpha_pos)
                 if alt:
-                    # may not be a valid plate, but partial correction may support a subsequent different style of correction
+                    # may not be a valid plate, but partial correction may support a subsequent
+                    # different style of correction
                     return alt
         return None
 

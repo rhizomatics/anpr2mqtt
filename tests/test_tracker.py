@@ -136,7 +136,9 @@ def test_corrections_unknown(tracker: Tracker) -> None:
 def test_corrections_gangsta(tracker: Tracker) -> None:
     tracker.target_config = TargetSettings(
         groups=[
-            TargetGroup(name="dangerous", priority="critical", members=[Target(id="PK12TST", description="Local dodgy man")])
+            TargetGroup(
+                name="dangerous", priority="critical", members=[Target(id="PK12TST", description="Local dodgy man")]
+            )
         ]
     )
 
@@ -280,7 +282,9 @@ def test_fuzzy_match_known_disabled(tracker: Tracker) -> None:
 def test_fuzzy_match_dangerous_within_tolerance(tracker: Tracker) -> None:
     # "PK12TSX" is distance 1 from "PK12TST"
     tracker.target_config = TargetSettings(
-        groups=[TargetGroup(name="dangerous", priority="critical", members=[Target(id="PK12TST", description="Suspect")])],
+        groups=[
+            TargetGroup(name="dangerous", priority="critical", members=[Target(id="PK12TST", description="Suspect")])
+        ],
     )
     tracker.auto_match_tolerance = 1
 
@@ -292,7 +296,9 @@ def test_fuzzy_match_dangerous_within_tolerance(tracker: Tracker) -> None:
 
 def test_fuzzy_match_dangerous_beyond_tolerance(tracker: Tracker) -> None:
     tracker.target_config = TargetSettings(
-        groups=[TargetGroup(name="dangerous", priority="critical", members=[Target(id="PK12TST", description="Suspect")])],
+        groups=[
+            TargetGroup(name="dangerous", priority="critical", members=[Target(id="PK12TST", description="Suspect")])
+        ],
     )
     tracker.auto_match_tolerance = 3
 
@@ -301,7 +307,9 @@ def test_fuzzy_match_dangerous_beyond_tolerance(tracker: Tracker) -> None:
     assert result.target.description == "Suspect"
 
     tracker.target_config = TargetSettings(
-        groups=[TargetGroup(name="dangerous", priority="critical", members=[Target(id="PK12TST", description="Suspect")])],
+        groups=[
+            TargetGroup(name="dangerous", priority="critical", members=[Target(id="PK12TST", description="Suspect")])
+        ],
     )
     tracker.auto_match_tolerance = 2
     result = tracker.find("PK12XXX")
@@ -355,7 +363,9 @@ def test_fuzzy_match_both_known_and_dangerous(tracker: Tracker) -> None:
 
 
 def test_find_normalises_uk_plate_before_lookup(tmp_path: Path) -> None:
-    tracker = Tracker("plate", region="UK", tracker_config=TrackerSettings(data_dir=tmp_path), target_config=TargetSettings())
+    tracker = Tracker(
+        "plate", region="UK", tracker_config=TrackerSettings(data_dir=tmp_path), target_config=TargetSettings()
+    )
     result = tracker.find("ABI2CDE")
     assert result.target.id == "AB12CDE"
     assert result.uncorrected == "ABI2CDE"
@@ -366,7 +376,9 @@ def test_find_normalises_then_fuzzy_matches(tmp_path: Path) -> None:
         target_type="plate",
         tracker_config=TrackerSettings(data_dir=tmp_path),
         region="UK",
-        target_config=TargetSettings(groups=[TargetGroup(name="known", members=[Target(id="AB12CDE", description="Alice")])]),
+        target_config=TargetSettings(
+            groups=[TargetGroup(name="known", members=[Target(id="AB12CDE", description="Alice")])]
+        ),
         auto_match_tolerance=0,
     )
     # ABI2CDE → normalised to AB12CDE → exact match
@@ -386,7 +398,9 @@ def test_find_no_normalisation_for_non_plate_type(tmp_path: Path) -> None:
 
 
 def test_record_visit_gap_suppresses_duplicate(tmp_path: Path) -> None:
-    tracker = Tracker("plate", TrackerSettings(data_dir=tmp_path, min_visit_gap_seconds=300), target_config=TargetSettings())
+    tracker = Tracker(
+        "plate", TrackerSettings(data_dir=tmp_path, min_visit_gap_seconds=300), target_config=TargetSettings()
+    )
     ts1 = dt.datetime(2025, 1, 1, 10, 0, 0, tzinfo=dt.UTC)
     ts2 = dt.datetime(2025, 1, 1, 10, 0, 30, tzinfo=dt.UTC)  # 30s later, within 300s gap
     tracker.record("AB12CDE", "plate", ts1)
@@ -397,7 +411,9 @@ def test_record_visit_gap_suppresses_duplicate(tmp_path: Path) -> None:
 
 
 def test_record_visit_gap_allows_after_gap(tmp_path: Path) -> None:
-    tracker = Tracker("plate", TrackerSettings(data_dir=tmp_path, min_visit_gap_seconds=60), target_config=TargetSettings())
+    tracker = Tracker(
+        "plate", TrackerSettings(data_dir=tmp_path, min_visit_gap_seconds=60), target_config=TargetSettings()
+    )
     ts1 = dt.datetime(2025, 1, 1, 10, 0, 0, tzinfo=dt.UTC)
     ts2 = dt.datetime(2025, 1, 1, 10, 2, 0, tzinfo=dt.UTC)  # 120s later, beyond 60s gap
     tracker.record("AB12CDE", "plate", ts1)
@@ -407,7 +423,9 @@ def test_record_visit_gap_allows_after_gap(tmp_path: Path) -> None:
 
 
 def test_record_visit_gap_zero_disabled(tmp_path: Path) -> None:
-    tracker = Tracker("plate", TrackerSettings(data_dir=tmp_path, min_visit_gap_seconds=0), target_config=TargetSettings())
+    tracker = Tracker(
+        "plate", TrackerSettings(data_dir=tmp_path, min_visit_gap_seconds=0), target_config=TargetSettings()
+    )
     ts1 = dt.datetime(2025, 1, 1, 10, 0, 0, tzinfo=dt.UTC)
     ts2 = dt.datetime(2025, 1, 1, 10, 0, 1, tzinfo=dt.UTC)
     tracker.record("AB12CDE", "plate", ts1)
@@ -417,7 +435,9 @@ def test_record_visit_gap_zero_disabled(tmp_path: Path) -> None:
 
 
 def test_record_visit_gap_first_sighting_always_new(tmp_path: Path) -> None:
-    tracker = Tracker("plate", TrackerSettings(data_dir=tmp_path, min_visit_gap_seconds=300), target_config=TargetSettings())
+    tracker = Tracker(
+        "plate", TrackerSettings(data_dir=tmp_path, min_visit_gap_seconds=300), target_config=TargetSettings()
+    )
     result = tracker.record("NEWPLATE", "plate", dt.datetime(2025, 1, 1, tzinfo=dt.UTC))
     assert result.get("is_new_visit", True) is True
 

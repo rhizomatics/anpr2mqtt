@@ -89,7 +89,9 @@ def test_on_message_online_after_offline(publisher: HomeAssistantPublisher, mock
         publisher.on_message(mock_client, None, msg)
         _join_republish()
     assert publisher.hass_online is True
-    mock_client.publish.assert_called_once_with("test/topic", '{"payload": "123", "trigger": "homeassistant/status_online"}')
+    mock_client.publish.assert_called_once_with(
+        "test/topic", '{"payload": "123", "trigger": "homeassistant/status_online"}'
+    )
 
 
 def _join_republish() -> None:
@@ -98,7 +100,9 @@ def _join_republish() -> None:
             t.join(timeout=5)
 
 
-def test_on_message_republish_does_not_sleep_on_mqtt_thread(publisher: HomeAssistantPublisher, mock_client: Mock) -> None:
+def test_on_message_republish_does_not_sleep_on_mqtt_thread(
+    publisher: HomeAssistantPublisher, mock_client: Mock
+) -> None:
     """Regression: the jittered sleeps ran in the paho callback, stalling keepalives and Frigate events"""
     publisher.republish["test/topic"] = {"payload": "123"}
     publisher.hass_online = False
@@ -370,7 +374,9 @@ def test_post_state_message_with_all_fields(
 def test_post_state_message_with_error(
     publisher: HomeAssistantPublisher, mock_client: Mock, event_config: EventSettings, camera: CameraSettings
 ) -> None:
-    publisher.post_state_message("topic", sighting=None, event_config=event_config, camera=camera, error="Something broke")
+    publisher.post_state_message(
+        "topic", sighting=None, event_config=event_config, camera=camera, error="Something broke"
+    )
     _args, kwargs = mock_client.publish.call_args
     payload = json.loads(kwargs["payload"])
     assert payload["error"] == "Something broke"
@@ -447,9 +453,13 @@ def _publish_all_discovery(pub: HomeAssistantPublisher, event_config: EventSetti
     pub.publish_target_sensor_discovery("tgt", "plate", [Target(id="AB12CDE")], "t/state", None)
 
 
-def test_discovery_includes_availability_topic(mock_client: Mock, event_config: EventSettings, camera: CameraSettings) -> None:
+def test_discovery_includes_availability_topic(
+    mock_client: Mock, event_config: EventSettings, camera: CameraSettings
+) -> None:
     pub = HomeAssistantPublisher(
-        mock_client, HomeAssistantSettings(status_topic="homeassistant/status"), availability_topic="anpr2mqtt/availability"
+        mock_client,
+        HomeAssistantSettings(status_topic="homeassistant/status"),
+        availability_topic="anpr2mqtt/availability",
     )
     _publish_all_discovery(pub, event_config, camera)
     payloads = _discovery_payloads(mock_client)
@@ -510,15 +520,24 @@ def test_publish_event_discovery(publisher: HomeAssistantPublisher, mock_client:
 
 def test_remove_sensor_discovery(publisher: HomeAssistantPublisher, mock_client: Mock) -> None:
     publisher.remove_sensor_discovery(_scene_event())
-    mock_client.publish.assert_called_once_with("homeassistant/sensor/cam1/scene_change/config", payload="", qos=0, retain=True)
+    mock_client.publish.assert_called_once_with(
+        "homeassistant/sensor/cam1/scene_change/config", payload="", qos=0, retain=True
+    )
 
 
 def test_state_with_event_topic_fires_event(
     publisher: HomeAssistantPublisher, mock_client: Mock, camera: CameraSettings
 ) -> None:
-    info = ImageInfo(None, "SCENE_CHANGE_DETECTION", dt.datetime(2026, 11, 27, 7, 10, 24, 588000, tzinfo=dt.UTC), "jpg", 10)
+    info = ImageInfo(
+        None, "SCENE_CHANGE_DETECTION", dt.datetime(2026, 11, 27, 7, 10, 24, 588000, tzinfo=dt.UTC), "jpg", 10
+    )
     publisher.post_state_message(
-        "anpr2mqtt/scene_change/cameras/cam1/state", None, _scene_event(), camera, image_info=info, event_topic="ev/topic"
+        "anpr2mqtt/scene_change/cameras/cam1/state",
+        None,
+        _scene_event(),
+        camera,
+        image_info=info,
+        event_topic="ev/topic",
     )
     calls = {c.args[0]: c.kwargs for c in mock_client.publish.call_args_list}
     assert calls["anpr2mqtt/scene_change/cameras/cam1/state"]["retain"] is True
@@ -529,7 +548,9 @@ def test_state_with_event_topic_fires_event(
     assert event["description"] == "Scene change"
 
 
-def test_cleared_state_fires_no_event(publisher: HomeAssistantPublisher, mock_client: Mock, camera: CameraSettings) -> None:
+def test_cleared_state_fires_no_event(
+    publisher: HomeAssistantPublisher, mock_client: Mock, camera: CameraSettings
+) -> None:
     publisher.post_state_message("state/topic", None, _scene_event(), camera, event_topic="ev/topic")
     assert [c.args[0] for c in mock_client.publish.call_args_list] == ["state/topic"]
 
@@ -547,7 +568,11 @@ def test_publish_secondary_image_discovery(
     publisher: HomeAssistantPublisher, mock_client: Mock, event_config: EventSettings, camera: CameraSettings
 ) -> None:
     publisher.publish_image_discovery(
-        "anpr2mqtt/anpr/cam1/state", "anpr2mqtt/anpr/cam1/image/face_background", event_config, camera, "FACE_BACKGROUND"
+        "anpr2mqtt/anpr/cam1/state",
+        "anpr2mqtt/anpr/cam1/image/face_background",
+        event_config,
+        camera,
+        "FACE_BACKGROUND",
     )
     args, kwargs = mock_client.publish.call_args
     payload = json.loads(kwargs["payload"])
@@ -597,7 +622,9 @@ def _upload_event() -> EventSettings:
 
 
 def test_publish_upload_discovery(mock_client: Mock) -> None:
-    publisher = HomeAssistantPublisher(mock_client, HomeAssistantSettings(), availability_topic="anpr2mqtt/availability")
+    publisher = HomeAssistantPublisher(
+        mock_client, HomeAssistantSettings(), availability_topic="anpr2mqtt/availability"
+    )
     publisher.publish_upload_discovery("anpr2mqtt/uploads/upload_shed/state", _upload_event())
     args, kwargs = mock_client.publish.call_args
     payload = json.loads(kwargs["payload"])
@@ -683,7 +710,9 @@ def test_camera_entity_id_suffix_only_for_plates(
     publisher.publish_camera_discovery("s", "i", event_config, camera)
     assert json.loads(mock_client.publish.call_args.kwargs["payload"])["default_entity_id"] == "camera.anpr_cam1_anpr"
     publisher.publish_camera_discovery("s", "i", _scene_event(), camera)
-    assert json.loads(mock_client.publish.call_args.kwargs["payload"])["default_entity_id"] == "camera.scene_change_cam1"
+    assert (
+        json.loads(mock_client.publish.call_args.kwargs["payload"])["default_entity_id"] == "camera.scene_change_cam1"
+    )
 
 
 def _retained(topic: str, payload: Any) -> Mock:
@@ -703,7 +732,9 @@ def _sweep(publisher: HomeAssistantPublisher, mock_client: Mock, retained: list[
 
 
 def test_sweep_removes_only_own_stale_discovery(mock_client: Mock, camera: CameraSettings) -> None:
-    publisher = HomeAssistantPublisher(mock_client, HomeAssistantSettings(), availability_topic="anpr2mqtt/availability")
+    publisher = HomeAssistantPublisher(
+        mock_client, HomeAssistantSettings(), availability_topic="anpr2mqtt/availability"
+    )
     publisher.publish_event_discovery("anpr2mqtt/face/cameras/front/event", "anpr2mqtt/face/cameras/front/state",
                                       _scene_event(), camera)  # fmt: skip
     current = next(iter(publisher.republish))
@@ -728,7 +759,9 @@ def test_sweep_removes_only_own_stale_discovery(mock_client: Mock, camera: Camer
 
 
 def test_sweep_keeps_state_topics_still_in_use(mock_client: Mock, camera: CameraSettings) -> None:
-    publisher = HomeAssistantPublisher(mock_client, HomeAssistantSettings(), availability_topic="anpr2mqtt/availability")
+    publisher = HomeAssistantPublisher(
+        mock_client, HomeAssistantSettings(), availability_topic="anpr2mqtt/availability"
+    )
     publisher.publish_sensor_discovery("anpr2mqtt/anpr/cameras/cam1/state", EventSettings(camera="cam1"), camera)
     mock_client.reset_mock()
     old_image = {"availability_topic": "anpr2mqtt/availability", "image_topic": "anpr2mqtt/anpr/cameras/cam1/image",

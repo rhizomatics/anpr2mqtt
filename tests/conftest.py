@@ -44,7 +44,9 @@ def set_tz_env_variable() -> None:
 
 @pytest.fixture
 def tracker(tmp_path: Path) -> Tracker:
-    return Tracker(target_type="testing", tracker_config=TrackerSettings(data_dir=tmp_path), target_config=TargetSettings())
+    return Tracker(
+        target_type="testing", tracker_config=TrackerSettings(data_dir=tmp_path), target_config=TargetSettings()
+    )
 
 
 @pytest.fixture

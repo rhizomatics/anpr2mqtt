@@ -117,7 +117,9 @@ class EventHandler(RegexMatchingEventHandler):
             log.warning("Empty image file, ignoring, at %s", file_path)
             return
         url: str | None = (
-            f"{self.event_config.image_url_base}/{file_path.name!s}" if self.event_config.image_url_base and file_path else None
+            f"{self.event_config.image_url_base}/{file_path.name!s}"
+            if self.event_config.image_url_base and file_path
+            else None
         )
         if not url:
             log.warning(
@@ -147,7 +149,10 @@ class EventHandler(RegexMatchingEventHandler):
                 )
 
                 image: Image.Image | None = process_image(
-                    file_path.absolute(), image_info, jpeg_opts=self.image_config.jpeg_opts, png_opts=self.image_config.png_opts
+                    file_path.absolute(),
+                    image_info,
+                    jpeg_opts=self.image_config.jpeg_opts,
+                    png_opts=self.image_config.png_opts,
                 )
                 ocr_fields: dict[str, str | None] = scan_ocr_fields(image, self.event_config, self.ocr_config)
 
@@ -389,7 +394,9 @@ def examine_file(file_path: Path, image_name_re: re.Pattern[str], require_target
     return None
 
 
-def scan_ocr_fields(image: Image.Image | None, event_config: EventSettings, ocr_config: OCRSettings) -> dict[str, str | None]:
+def scan_ocr_fields(
+    image: Image.Image | None, event_config: EventSettings, ocr_config: OCRSettings
+) -> dict[str, str | None]:
     ocr_field_defs: list[OCRFieldSettings] = [
         ocr_config.fields[k] for k in event_config.ocr_field_ids if k in ocr_config.fields
     ]

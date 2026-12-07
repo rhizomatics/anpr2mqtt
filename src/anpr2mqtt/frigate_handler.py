@@ -10,7 +10,13 @@ import structlog
 from PIL import Image
 
 from anpr2mqtt.const import ImageInfo
-from anpr2mqtt.handler_common import AutoclearTimer, CameraGatekeeper, build_dvla_client, correct_against_good_read, subscribe
+from anpr2mqtt.handler_common import (
+    AutoclearTimer,
+    CameraGatekeeper,
+    build_dvla_client,
+    correct_against_good_read,
+    subscribe,
+)
 from anpr2mqtt.hass import HomeAssistantPublisher
 from anpr2mqtt.settings import (
     FRIGATE_EVENT_ID_RE,
@@ -239,7 +245,9 @@ class FrigateHandler:
             return
 
         if sighting.target.entity_id:
-            target_state_topic = f"{self.mqtt_topic_root}/{event_config.event}/targets/{sighting.target.entity_id}/state"
+            target_state_topic = (
+                f"{self.mqtt_topic_root}/{event_config.event}/targets/{sighting.target.entity_id}/state"
+            )
             self.publisher.publish_target_state(
                 state_topic=target_state_topic,
                 description=sighting.target.description,
@@ -349,6 +357,8 @@ class FrigateHandler:
         autoclear = event_config.autoclear
         _, camera_settings, _, _, _ = self._resolve_camera_config(camera)
         if autoclear.state:
-            self.publisher.post_state_message(state_topic, sighting=None, event_config=event_config, camera=camera_settings)
+            self.publisher.post_state_message(
+                state_topic, sighting=None, event_config=event_config, camera=camera_settings
+            )
         if autoclear.image:
             self.publisher.post_image_message(image_topic, image=None)

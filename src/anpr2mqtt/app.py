@@ -89,7 +89,9 @@ def main_loop() -> None:
     structlog.configure(wrapper_class=structlog.make_filtering_bound_logger(logging.INFO))
     settings: Settings = Settings()
     if settings.log_level != "INFO":
-        structlog.configure(wrapper_class=structlog.make_filtering_bound_logger(getattr(logging, str(settings.log_level))))
+        structlog.configure(
+            wrapper_class=structlog.make_filtering_bound_logger(getattr(logging, str(settings.log_level)))
+        )
     log.info("ANPR2MQTT %s starting up", anpr2mqtt.version)  # pyright: ignore[reportAttributeAccessIssue]
     for target_type in settings.targets:
         log.info(
@@ -323,7 +325,9 @@ def main_loop() -> None:
                 today = local_now().date()
                 publisher.refresh_image_stats()
                 # off the main loop, so a large landing zone's scan doesn't hold up the heartbeat
-                threading.Thread(target=rescan_uploads, args=(upload_handlers,), name="upload-rescan", daemon=True).start()
+                threading.Thread(
+                    target=rescan_uploads, args=(upload_handlers,), name="upload-rescan", daemon=True
+                ).start()
             observer.join(1)
     except Exception as e:
         log.error("Failed in run observer loop: %s", e, exc_info=1)
@@ -386,6 +390,8 @@ def run() -> None:
     except ValidationError as e:
         log.error(e)
         log.error("Unable to startup, validation error on settings, check configuration file, arguments or env vars")
-        log.error("MQTT host, account and password are mandatory (if using env vars, be sure to use MQTT__HOST not MQTT_HOST)")
+        log.error(
+            "MQTT host, account and password are mandatory (if using env vars, be sure to use MQTT__HOST not MQTT_HOST)"
+        )
         log.error("Use --help for a full set of config")
         log.error("Use the anprtools CLI for testing out directory watch, image analysis and APIs")

@@ -73,7 +73,7 @@ class Tracker:
                         self.entities[entity_id].append(target)
 
     def _target_file(self, target_id: str, target_type: str) -> Path | None:
-        """Sighting history file, or None for a target or type that can't safely name one, such as from a forged message"""
+        """Sighting history file, or None for a target or type that can't safely name one (a forged message)"""
         if not is_valid_target_id(target_id) or not is_valid_name(target_type):
             log.warning("Not tracking sightings of %r, not a valid %s", target_id, target_type)
             return None
@@ -125,7 +125,9 @@ class Tracker:
                         return time_analysis
                 except Exception as gap_err:
                     log.warning("Visit gap check failed for %s: %s", target, gap_err)
-            sightings.append(event_dt.isoformat() if event_dt else dt.datetime.now(tz=tzlocal.get_localzone()).isoformat())
+            sightings.append(
+                event_dt.isoformat() if event_dt else dt.datetime.now(tz=tzlocal.get_localzone()).isoformat()
+            )
             with target_file.open("w") as f:
                 json.dump(sightings, f)
             time_analysis["is_new_visit"] = True
@@ -135,7 +137,8 @@ class Tracker:
 
     def find(self, target_id: str) -> Sighting:
         result: Sighting = Sighting(
-            target=Target(id=target_id, target_type=self.target_type, priority="high", lookup=True), uncorrected=target_id
+            target=Target(id=target_id, target_type=self.target_type, priority="high", lookup=True),
+            uncorrected=target_id,
         )
         if not target_id or self.target_config is None:
             # empty dict to make home assistant template logic easier

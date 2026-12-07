@@ -5,7 +5,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import structlog
-from watchdog.events import FileClosedEvent, FileCreatedEvent, FileDeletedEvent, FileMovedEvent, RegexMatchingEventHandler
+from watchdog.events import (
+    FileClosedEvent,
+    FileCreatedEvent,
+    FileDeletedEvent,
+    FileMovedEvent,
+    RegexMatchingEventHandler,
+)
 
 from anpr2mqtt.hass import HomeAssistantPublisher
 from anpr2mqtt.settings import EventSettings

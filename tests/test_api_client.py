@@ -185,7 +185,9 @@ def test_real_api_call_with_file_cache(tmp_path: Path) -> None:
     api_key: str | None = os.environ.get("DVLA_API_KEY")
     assert api_key
     reg: str = "AA19AAA"  # see https://developer-portal.driver-vehicle-licensing.api.gov.uk/apis/vehicle-enquiry-service/mock-responses.html#test-vrns
-    result: dict[str, Any] = DVLAClient(api_key=api_key, cache_dir=tmp_path, cache_type=CacheType.FILE, test=True).lookup(reg)
+    result: dict[str, Any] = DVLAClient(
+        api_key=api_key, cache_dir=tmp_path, cache_type=CacheType.FILE, test=True
+    ).lookup(reg)
     assert result
     assert "api_errors" not in result
     assert "api_exception" not in result
