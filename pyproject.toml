@@ -155,7 +155,7 @@ unfixable = ["B"]
 
 [tool.ruff.lint.per-file-ignores]
 # commit-time command line tooling, not shipped: reports on stderr and runs pngquant
-"docgen/*" = ["T201", "S603"]
+"docgen/*" = ["print", "subprocess-without-shell-equals-true"]
 
 [tool.ruff.format]
 # Like Black, use double quotes for strings.
