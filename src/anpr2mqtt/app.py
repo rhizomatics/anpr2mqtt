@@ -27,6 +27,7 @@ from anpr2mqtt.hass import (
 )
 from anpr2mqtt.heartbeat import Heartbeat
 from anpr2mqtt.image_stats import ImageStats, local_now
+from anpr2mqtt.log_config import configure_logging
 from anpr2mqtt.settings import (
     DEFAULT_CAMERA,
     LINK_FRIGATE,
@@ -34,8 +35,10 @@ from anpr2mqtt.settings import (
     CameraSettings,
     EventSettings,
     Settings,
+    in_container,
     linked_cameras,
     setting_source,
+    settings_error_report,
 )
 from anpr2mqtt.tracker import Tracker, compute_time_analysis
 from anpr2mqtt.upload_handler import UploadHandler
@@ -86,12 +89,10 @@ def on_disconnect(
 
 def main_loop() -> None:
     """Watch a directory, post any matching files to MQTT after optionally analyzing the image"""
-    structlog.configure(wrapper_class=structlog.make_filtering_bound_logger(logging.INFO))
+    configure_logging(logging.INFO)
     settings: Settings = Settings()
     if settings.log_level != "INFO":
-        structlog.configure(
-            wrapper_class=structlog.make_filtering_bound_logger(getattr(logging, str(settings.log_level)))
-        )
+        configure_logging(getattr(logging, str(settings.log_level)))
     log.info("ANPR2MQTT %s starting up", anpr2mqtt.version)  # pyright: ignore[reportAttributeAccessIssue]
     for target_type in settings.targets:
         log.info(
@@ -132,7 +133,14 @@ def main_loop() -> None:
         client.on_disconnect = on_disconnect
         client.username_pw_set(username=settings.mqtt.user, password=settings.mqtt.password)
         log.info("MQTT password taken from %s", setting_source(Settings, "mqtt", "pass") or "unknown source")
-        rc: MQTTErrorCode = client.connect(host=settings.mqtt.host, port=int(settings.mqtt.port), keepalive=60)
+        try:
+            rc: MQTTErrorCode = client.connect(host=settings.mqtt.host, port=int(settings.mqtt.port), keepalive=60)
+        except OSError as e:
+            # unreachable, refused, timed out or no such host: a setting or network to check, not a bug to trace
+            log.error("Unable to reach MQTT broker at %s:%s: %s", settings.mqtt.host, settings.mqtt.port, e)
+            for line in broker_unreachable_hints():
+                log.error(line)
+            sys.exit(-500)
         log.info("Client connection requested", result_code=rc)
         client.loop_start()
         log.info(f"Connected to MQTT at {settings.mqtt.host}:{settings.mqtt.port} as {settings.mqtt.user}")
@@ -384,14 +392,25 @@ class Anpr2MQTT(Settings):
         main_loop()
 
 
+def broker_unreachable_hints() -> list[str]:
+    """Suggest what to check when the MQTT broker can't be reached"""
+    hints: list[str] = ["Check mqtt.host and mqtt.port (MQTT__HOST, MQTT__PORT), and that the broker is running"]
+    if in_container():
+        hints.append(
+            "Running in a container, where 127.0.0.1 and localhost are the container itself: use the broker's "
+            "address, or docker run --network host when the broker runs on the same machine"
+        )
+    return hints
+
+
 def run() -> None:
+    configure_logging(logging.INFO)
     try:
         CliApp.run(model_cls=Anpr2MQTT)
     except ValidationError as e:
-        log.error(e)
-        log.error("Unable to startup, validation error on settings, check configuration file, arguments or env vars")
-        log.error(
-            "MQTT host, account and password are mandatory (if using env vars, be sure to use MQTT__HOST not MQTT_HOST)"
-        )
+        # not e itself, since pydantic's message includes the input, which can hold the MQTT password
+        log.error("Unable to start, settings not valid from the config file, arguments or env vars")
+        for line in settings_error_report(Anpr2MQTT, e):
+            log.error(line)
         log.error("Use --help for a full set of config")
         log.error("Use the anprtools CLI for testing out directory watch, image analysis and APIs")

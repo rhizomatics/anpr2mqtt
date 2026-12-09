@@ -1,6 +1,6 @@
 [project]
 name = "anpr2mqtt"
-version = "1.4.2"
+version = "1.4.3"
 description = "Camera event to MQTT bridge for Home Assistant, specialising in ANPR/ALPR"
 authors = [
     { name = "jey burrows", email = "jrb@rhizomatics.org.uk" }

@@ -1,10 +1,19 @@
+import os
 import re
 import warnings
 from enum import StrEnum, auto
 from pathlib import Path
 from typing import Any, Final, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import (
     BaseSettings,
     CliSettingsSource,
@@ -590,3 +599,83 @@ def _source_value(source: PydanticBaseSettingsSource, path: tuple[str, ...]) -> 
     except Exception:
         return None
     return value
+
+
+# files a container runtime leaves in every container: Docker's, then Podman's
+CONTAINER_MARKERS: Final[tuple[str, ...]] = ("/.dockerenv", "/run/.containerenv")
+
+
+def in_container() -> bool:
+    """Tell whether this is running in a Docker or Podman container"""
+    return any(Path(marker).exists() for marker in CONTAINER_MARKERS)
+
+
+def settings_error_report(settings_cls: type[BaseSettings], error: ValidationError) -> list[str]:
+    """Explain a settings ValidationError: what's wrong, how to set it, and what configuration could be seen
+
+    For the log at startup, so names settings and env vars but never their values, which pydantic's own message
+    includes as its input, and that can hold a password.
+    """
+    lines: list[str] = []
+    for problem in error.errors():
+        loc = tuple(str(part) for part in problem["loc"])
+        paths = _required_paths(settings_cls, loc, problem["type"])
+        # a whole section missing is reported as each setting in it that's needed
+        lines.extend(_describe_problem(path, problem["msg"] if path == loc else "Field required") for path in paths)
+    lines.extend(_seen_configuration(settings_cls))
+    return lines
+
+
+def _required_paths(model: type[BaseModel], loc: tuple[str, ...], error_type: str) -> list[tuple[str, ...]]:
+    """Find the setting paths a problem is about: for a whole section missing, each setting it can't do without"""
+    if error_type != "missing":
+        return [loc]
+    section: Any = model
+    for key in loc:
+        fields = section.model_fields if isinstance(section, type) and issubclass(section, BaseModel) else {}
+        field = next((f for name, f in fields.items() if key in (name, f.alias)), None)
+        if field is None:
+            return [loc]
+        section = field.annotation
+    if not (isinstance(section, type) and issubclass(section, BaseModel)):
+        return [loc]
+    required: list[tuple[str, ...]] = [
+        (*loc, field.alias or name) for name, field in section.model_fields.items() if field.is_required()
+    ]
+    return required or [loc]
+
+
+def _describe_problem(path: tuple[str, ...], message: str) -> str:
+    dotted = ".".join(path)
+    if not all(part.isidentifier() for part in path):
+        return f"{dotted}: {message}"
+    env_var = "__".join(part.upper() for part in path)
+    return f"{dotted}: {message}, set it as {dotted} in the config file, env var {env_var} or --{dotted}"
+
+
+def _seen_configuration(settings_cls: type[BaseSettings]) -> list[str]:
+    """List the configuration there was to read, names only, so a setting that never arrived can be traced"""
+    lines: list[str] = []
+    yaml_file = settings_cls.model_config.get("yaml_file")
+    has_config_file = isinstance(yaml_file, (str, Path)) and Path(yaml_file).is_file()
+    if isinstance(yaml_file, (str, Path)):
+        lines.append(f"Config file {yaml_file} {'found' if has_config_file else 'not found'}")
+
+    sections = {name.upper() for name in settings_cls.model_fields}
+    read: list[str] = []
+    for name in sorted(os.environ):
+        section, sep, rest = name.upper().partition("_")
+        if section not in sections or not sep:
+            continue
+        if rest.startswith("_"):
+            read.append(name)
+        else:
+            lines.append(f"Env var {name} is ignored: nested settings take a double underscore, as {section}__{rest}")
+    lines.append(f"Env vars for settings: {', '.join(read) if read else 'none'}")
+
+    if not read and not has_config_file and in_container():
+        lines.append(
+            "Running in a container, which doesn't see the shell's env vars: pass each one with docker run -e, "
+            "such as -e MQTT__HOST, use --env-file, or mount a config file"
+        )
+    return lines

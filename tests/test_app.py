@@ -1,8 +1,10 @@
+import logging
 import re
 from pathlib import Path
 from unittest.mock import MagicMock, Mock, patch
 
 import pytest
+from structlog.testing import capture_logs
 
 from anpr2mqtt.app import main_loop, on_connect, on_disconnect, shutdown_mqtt
 from anpr2mqtt.settings import (
@@ -226,6 +228,33 @@ def test_main_loop_mqtt_connect_fails() -> None:
     assert exc_info.value.code == -500
 
 
+@pytest.mark.parametrize("in_container", [False, True])
+def test_main_loop_unreachable_broker_logs_no_traceback(in_container: bool) -> None:
+    """A broker that times out is a setting or network to check: one line and hints, no traceback"""
+    mock_settings = _make_mock_settings()
+    mock_settings.mqtt.host = "192.0.2.1"
+    mock_settings.mqtt.port = 1883
+    mock_client = Mock()
+    mock_client.connect.side_effect = TimeoutError("timed out")
+
+    with (
+        patch("anpr2mqtt.app.Settings", return_value=mock_settings),
+        patch("anpr2mqtt.app.mqtt.Client", return_value=mock_client),
+        patch("anpr2mqtt.app.in_container", return_value=in_container),
+        patch("anpr2mqtt.app.configure_logging"),  # which would replace capture_logs' processors
+        capture_logs() as logs,
+        pytest.raises(SystemExit) as exc_info,
+    ):
+        main_loop()
+
+    assert exc_info.value.code == -500
+    errors = [entry for entry in logs if entry["log_level"] == "error"]
+    assert errors[0]["event"] == "Unable to reach MQTT broker at 192.0.2.1:1883: timed out"
+    assert not any("exc_info" in entry for entry in errors)
+    assert any(entry["event"].startswith("Check mqtt.host") for entry in errors)
+    assert any(entry["event"].startswith("Running in a container") for entry in errors) == in_container
+
+
 def test_main_loop_with_events(tmp_path: Path) -> None:
     """main_loop with one event schedules a watchdog handler."""
     from anpr2mqtt.settings import (
@@ -402,7 +431,7 @@ def test_main_loop_observer_exception() -> None:
 
 
 def test_main_loop_log_level_debug() -> None:
-    """log_level != 'INFO' triggers the second structlog.configure call (line 57)."""
+    """log_level != 'INFO' configures logging again, at that level"""
     mock_settings = _make_mock_settings()
     mock_settings.log_level = "DEBUG"
     mock_client = Mock()
@@ -413,11 +442,11 @@ def test_main_loop_log_level_debug() -> None:
         patch("anpr2mqtt.app.Settings", return_value=mock_settings),
         patch("anpr2mqtt.app.mqtt.Client", return_value=mock_client),
         patch("anpr2mqtt.app.Observer", return_value=mock_observer),
-        patch("anpr2mqtt.app.structlog.configure") as mock_configure,
+        patch("anpr2mqtt.app.configure_logging") as mock_configure,
     ):
         main_loop()
 
-    assert mock_configure.call_count >= 2
+    mock_configure.assert_called_with(logging.DEBUG)
 
 
 def test_main_loop_with_targets() -> None:

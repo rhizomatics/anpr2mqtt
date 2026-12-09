@@ -280,3 +280,77 @@ def test_invalid_names_rejected(name: str) -> None:
 def test_valid_names_accepted(name: str) -> None:
     assert CameraSettings(name=name).name == name
     assert EventSettings(event=name, camera=name).event == name
+
+
+def _settings_error(data: dict[str, Any]) -> ValidationError:
+    """Validate data alone, without reading pytest's arguments, env vars or a config file"""
+    from pydantic_settings import BaseSettings, PydanticBaseSettingsSource
+
+    from anpr2mqtt.settings import Settings
+
+    class InitOnlySettings(Settings):
+        @classmethod
+        def settings_customise_sources(  # type: ignore[override]
+            cls,
+            _settings_cls: type[BaseSettings],
+            init_settings: PydanticBaseSettingsSource,
+            **_kwargs: PydanticBaseSettingsSource,
+        ) -> tuple[PydanticBaseSettingsSource, ...]:
+            return (init_settings,)
+
+    with pytest.raises(ValidationError) as excinfo:
+        InitOnlySettings(**data)
+    return excinfo.value
+
+
+def test_settings_error_report_names_each_missing_mqtt_setting(monkeypatch: pytest.MonkeyPatch) -> None:
+    from anpr2mqtt.settings import Settings, settings_error_report
+
+    for name in ("MQTT__HOST", "MQTT__USER", "MQTT__PASS"):
+        monkeypatch.delenv(name, raising=False)
+    lines = settings_error_report(Settings, _settings_error({}))
+    assert any(line.startswith("mqtt.user: Field required") and "env var MQTT__USER" in line for line in lines)
+    assert any(line.startswith("mqtt.pass: Field required") and "env var MQTT__PASS" in line for line in lines)
+    assert not any(line.startswith("mqtt.host") for line in lines)  # has a default
+
+
+def test_settings_error_report_never_shows_values(monkeypatch: pytest.MonkeyPatch) -> None:
+    from anpr2mqtt.settings import Settings, settings_error_report
+
+    monkeypatch.setenv("MQTT__PASS", "s3cret-value")
+    error = _settings_error({"mqtt": {"pass": "s3cret-value", "port": "not-a-port"}})
+    lines = settings_error_report(Settings, error)
+    assert "s3cret-value" in str(error)  # pydantic's own message would have leaked it
+    assert not any("s3cret-value" in line for line in lines)
+    assert any(line.startswith("mqtt.port:") for line in lines)
+    assert any(line.startswith("mqtt.user: Field required") for line in lines)
+    assert any("MQTT__PASS" in line for line in lines)
+
+
+def test_settings_error_report_flags_single_underscore_env_vars(monkeypatch: pytest.MonkeyPatch) -> None:
+    from anpr2mqtt.settings import Settings, settings_error_report
+
+    monkeypatch.setenv("MQTT_HOST", "broker")
+    lines = settings_error_report(Settings, _settings_error({}))
+    assert "Env var MQTT_HOST is ignored: nested settings take a double underscore, as MQTT__HOST" in lines
+
+
+def test_settings_error_report_explains_container_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import os
+
+    from anpr2mqtt import settings
+    from anpr2mqtt.settings import Settings, settings_error_report
+
+    for name in list(os.environ):
+        if name.upper().partition("_")[0] in {field.upper() for field in Settings.model_fields}:
+            monkeypatch.delenv(name)
+    marker = tmp_path / ".dockerenv"
+    monkeypatch.setattr(settings, "CONTAINER_MARKERS", (str(tmp_path / "absent"),))
+    lines = settings_error_report(Settings, _settings_error({}))
+    assert "Env vars for settings: none" in lines
+    assert not any(line.startswith("Running in a container") for line in lines)
+
+    marker.touch()
+    monkeypatch.setattr(settings, "CONTAINER_MARKERS", (str(marker),))
+    lines = settings_error_report(Settings, _settings_error({}))
+    assert any(line.startswith("Running in a container") and "-e MQTT__HOST" in line for line in lines)

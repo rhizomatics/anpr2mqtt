@@ -1,3 +1,13 @@
+# 1.4.3
+
+## ✨ Enhancements
+- Startup with missing or invalid settings says which ones, and how to set each, as a config file key, env var or `--` argument, such as `mqtt.pass` or `MQTT__PASS`, along with whether the config file was found, the names of the env vars there were for settings, any with a single underscore, such as `MQTT_HOST`, that are ignored, and, in a container given none, how to pass them in with `docker run -e`
+- An MQTT broker that can't be reached, refusing, timing out or not found, is logged as one line with its address, and what to check, rather than a stack trace
+## 🔒 Security
+- Stack traces in the log no longer show local variables, which included the settings, so the MQTT password and DVLA API key, and a settings error no longer shows the values given, which could include the MQTT password
+## 📚 Documentation
+- The quick start's instant tryout passes the MQTT settings into the container with `docker run -e`, since a container doesn't see the shell's env vars, and explains that `127.0.0.1` is the container itself
+
 # 1.4.2
 
 ## ✨ Enhancements

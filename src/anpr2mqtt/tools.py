@@ -17,6 +17,7 @@ from pydantic_settings import (
 from anpr2mqtt.api_client import DVLAClient
 from anpr2mqtt.event_handler import examine_file, scan_ocr_fields
 from anpr2mqtt.heartbeat import DEFAULT_MAX_AGE, heartbeat_age, heartbeat_path
+from anpr2mqtt.log_config import configure_logging
 from anpr2mqtt.settings import DVLASettings, EventSettings, OCRFieldSettings, OCRSettings
 
 if TYPE_CHECKING:
@@ -32,7 +33,7 @@ class OCRTool(BaseModel):
     image_file: CliPositionalArg[str]
 
     def cli_cmd(self) -> None:
-        structlog.configure(wrapper_class=structlog.make_filtering_bound_logger(self.log_level))
+        configure_logging(self.log_level)
 
         image_path: Path = self.event.watch_path if self.event is not None else Path()
         image: Image.Image | None = Image.open(image_path / self.image_file)
@@ -52,7 +53,7 @@ class ListTool(BaseModel):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
     def cli_cmd(self) -> None:
-        structlog.configure(wrapper_class=structlog.make_filtering_bound_logger(self.log_level))
+        configure_logging(self.log_level)
         log.info(f"list_dir: {self.event.event} from {self.event.watch_path.resolve()}")
         for p in self.event.watch_path.iterdir():
             results: ImageInfo | None = examine_file(p, self.event.image_name_re, require_target=self.event.has_target)
@@ -68,7 +69,7 @@ class DVLATool(BaseModel):
     registration: CliPositionalArg[str]
 
     def cli_cmd(self) -> None:
-        structlog.configure(wrapper_class=structlog.make_filtering_bound_logger(self.log_level))
+        configure_logging(self.log_level)
         if not self.dvla.api_key:
             print("Error: DVLA API key required (--dvla.api_key or DVLA__API_KEY env var)")  # ruff: ignore[print]
             return
