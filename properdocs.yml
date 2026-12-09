@@ -61,6 +61,8 @@ plugins:
   - tags
   - meta-descriptions
   - social:
+      # cards need cairo, which only CI has: local builds skip them
+      enabled: !ENV [CI, false]
       cards_layout_options:
         logo: docs/assets/images/anpr2mqttdark-256x256.png
         background_image: docs/assets/images/logo-dim-social-640x320.png

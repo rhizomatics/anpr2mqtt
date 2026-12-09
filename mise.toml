@@ -5,13 +5,7 @@ minimum_release_age = "7d"
 [tools]
 # OCR engine for pytesseract, which the Docker image gets from apt; conda-forge's build includes English language data
 "conda:tesseract" = "latest"
-"pipx:pngquant-cli" = "latest"
 prek = "latest"
 ruff = { version = "latest", minimum_release_age = "2d" }
 ty = { version = "latest", minimum_release_age = "2d" }
 uv = { version = "latest", minimum_release_age = "2d" }
-
-[env]
-# Homebrew's cairo lives outside the default dylib search path on macOS,
-# so cairosvg (used by mkdocs-material for image optimization) can't find it otherwise.
-DYLD_FALLBACK_LIBRARY_PATH = "{% if os() == 'macos' %}/opt/homebrew/opt/cairo/lib{% endif %}"
