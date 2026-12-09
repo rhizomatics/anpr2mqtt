@@ -6,6 +6,7 @@
 ## 🔒 Security
 - Stack traces in the log no longer show local variables, which included the settings, so the MQTT password and DVLA API key, and a settings error no longer shows the values given, which could include the MQTT password
 ## 📚 Documentation
+- Documentation improved and reorganized into `usage`,`help` and `configuration` sections.
 - A new app icon, a jaunty car with an `ANPR2 MQTT` plate, on the README, and as the docs site's logo, favicon and social cards, in the Rhizomatics style, with a version for light themes
 - The quick start's instant tryout passes the MQTT settings into the container with `docker run -e`, since a container doesn't see the shell's env vars, and explains that `127.0.0.1` is the container itself
 
