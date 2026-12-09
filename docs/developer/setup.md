@@ -1,5 +1,5 @@
 ---
-icon:
+icon: simple/setuptools
 description: Guidance on setting up a development environment
 ---
 # Development Setup
