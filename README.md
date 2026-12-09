@@ -1,4 +1,4 @@
-![anpr2mqtt](assets/images/anpr2mqttdark-256x256.png){ align=left }
+<img src="https://anpr2mqtt.rhizomatics.org.uk/assets/images/icon.png" width="128" height="128" alt="ANPR2MQTT logo">
 
 # anpr2mqtt
 

@@ -11,7 +11,8 @@ theme:
   custom_dir: overrides
   highlightjs: true
   language: en
-  logo: docs/assets/images/anpr2mqtt-dark-256x256.png
+  logo: assets/images/icon.png
+  favicon: assets/images/icon.png
   icon:
     repo: fontawesome/brands/github
   features:
@@ -66,7 +67,7 @@ plugins:
       # cards need cairo, which only CI has: local builds skip them
       enabled: !ENV [CI, false]
       cards_layout_options:
-        logo: docs/assets/images/anpr2mqttdark-256x256.png
+        logo: docs/assets/images/icon.png
         background_image: docs/assets/images/logo-dim-social-640x320.png
         background_color: transparent
   - mike:
