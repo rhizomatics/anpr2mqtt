@@ -3,10 +3,13 @@ tags:
 - DVLA
 - API
 - VES
+- UK
+icon: material/api
+description: Licence plate enrichment from API providers
 ---
 # API
 
-## DVLA
+## UK - DVLA
 
 The United Kingdom's government free [Vehicle Enquiry Service (VES) API](https://developer-portal.driver-vehicle-licensing.api.gov.uk/apis/vehicle-enquiry-service/vehicle-enquiry-service-description.html) for licence lookup is supported directly.
 

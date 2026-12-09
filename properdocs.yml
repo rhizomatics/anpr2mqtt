@@ -41,9 +41,11 @@ extra_css:
   - assets/stylesheets/extra.css
 
 hooks:
-  # shared by every docs site, from hq (policies/docs_toolchain.md): child pills, external link icons
+  # shared by every docs site, from hq (policies/docs_toolchain.md): child pills, external link icons,
+  # README.md and CHANGELOG.md included with their docs/ links made right for the site
   - docs_hooks/child_pills.py
   - docs_hooks/external_links.py
+  - docs_hooks/root_includes.py
 
 extra:
   version:
@@ -97,11 +99,11 @@ plugins:
       sections:
         Usage:
           - index.md: Project overview and quick start
-          - camera.md: Configuring supported ANPR cameras
-          - ocr.md: Configuring OCR field extraction
-          - homeassistant.md: Home Assistant MQTT integration
-          - api.md: DVLA / VES lookup API integration
-          - debug_tools.md: CLI debug tools
+          - usage/camera.md: Configuring supported ANPR cameras
+          - usage/ocr.md: Configuring OCR field extraction
+          - usage/homeassistant.md: Home Assistant MQTT integration
+          - usage/api.md: DVLA / VES lookup API integration
+          - help/debug_tools.md: CLI debug tools
         Examples:
           - examples/*.md
         Developer:

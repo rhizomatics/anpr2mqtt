@@ -20,7 +20,7 @@ A simple way to integrate into Home Assistant (or other MQTT consumers) any CCTV
 
 All that is needed is for the camera to be configured to upload images on plate recognition, or any other event, by ftp, NAS or whatever else. ANPR2MQTT monitors the directory where the images lands and publishes plate, or other event, information to MQTT. Its simple, requires no proprietary vendor APIs ( or differing ONVIF implementations ), and Home Assistant gets a copy of the actual annotated detection image to use on dashboards or to attach to notifications.
 
-While it specialises in vehicle plate detection, it can watch for any camera event that uploads images, such as face capture, scene change, missing object, unattended baggage or line crossing, defined by configuration alone, without `anpr2mqtt` needing to know about each one. See [Other Events](camera.md#other-events). A single `anpr2mqtt` instance can watch multiple paths and patterns for different cameras and events.
+While it specialises in vehicle plate detection, it can watch for any camera event that uploads images, such as face capture, scene change, missing object, unattended baggage or line crossing, defined by configuration alone, without `anpr2mqtt` needing to know about each one. See [Other Events](docs/usage/camera.md#other-events). A single `anpr2mqtt` instance can watch multiple paths and patterns for different cameras and events.
 
 !!! info
     The enrichment features, such as DVLA lookup and previous sightings, are now integrated
@@ -33,20 +33,20 @@ While it specialises in vehicle plate detection, it can watch for any camera eve
 
 * **Minimal configuration**
     - Ready configured to work with popular Hikvision ANPR camera settings
-       - See [Example Camera Configuration](camera.md)
+       - See [Example Camera Configuration](docs/usage/camera.md)
 * **File System Integration**
     - Watches directory for camera images using [Watchdog](https://python-watchdog.readthedocs.io/en/stable/index.html)
         - Uses [inotify](https://www.man7.org/linux/man-pages/man7/inotify.7.html) on Linux, or equiv on other operating systems for efficient listening to file system events without continual polling
     - Extracts target ( for example licence plate ), timestamp and event type information from filenames
-* **[Other Camera Events](camera.md#other-events)**
+* **[Other Camera Events](docs/usage/camera.md#other-events)**
     - Face capture, scene change, line crossing, region entry or any other event a camera uploads images for, by configuration
     - Kept apart from plates, with no plate lookups or corrections
     - Paired images, such as a face crop and its whole scene, as one event
     - Minimum gap between events, for noisy or repeating events
-* **[Home Assistant Integration](homeassistant.md)**
+* **[Home Assistant Integration](docs/usage/homeassistant.md)**
     - Publishes plates to MQTT for Home Assistant as a [MQTT Sensor Entity](https://www.home-assistant.io/integrations/sensor.mqtt/), and other events as a [MQTT Event Entity](https://www.home-assistant.io/integrations/event.mqtt/)
-    - [Image counts](homeassistant.md#image-counts) per event, for today, this week and in total, for health checks such as a camera that's stopped sending images
-    - [Upload monitoring](camera.md#uploads) of an ftp landing zone, counting every file that arrives, as a sensor that doesn't notify
+    - [Image counts](docs/usage/homeassistant.md#image-counts) per event, for today, this week and in total, for health checks such as a camera that's stopped sending images
+    - [Upload monitoring](docs/usage/camera.md#uploads) of an ftp landing zone, counting every file that arrives, as a sensor that doesn't notify
     - Auto-discovery configuration for Home Assistant
     - Creates [MQTT Image Entity](https://www.home-assistant.io/integrations/image.mqtt/) on Home Assistant for image snapshot, so no web access to ftp needed
     - Optionally also creates an [MQTT Camera Entity](https://www.home-assistant.io/integrations/camera.mqtt/)
@@ -60,7 +60,7 @@ While it specialises in vehicle plate detection, it can watch for any camera eve
     - Regular expression based corrections, for known plates that the ANPR sometimes mis-reads
     - Fuzzy match corrections for known plates, based on Levenshtein algorithm
     - UK Only
-        - [DVLA Lookup](api.md) if API_KEY provided, for detailed MOT and tax information
+        - [DVLA Lookup](docs/usage/api.md) if API_KEY provided, for detailed MOT and tax information
         - Lookups cached for configurable time
      - For Home Assistant, [Camera AutoNotify](https://camera-autonotify.rhizomatics.org.uk) is recommended to do this rather than in anpr2mqtt.
 * Frigate Integration
@@ -68,7 +68,7 @@ While it specialises in vehicle plate detection, it can watch for any camera eve
     - Shares same sighting tracking as local images
     - For Home Assistant, [Camera AutoNotify](https://camera-autonotify.rhizomatics.org.uk) is recommended to do this rather than in anpr2mqtt.
 * Auto clear vehicle state optionally, after configurable time
-* [Debug Tools](debug_tools.md) built-in
+* [Debug Tools](docs/help/debug_tools.md) built-in
 
 
 ## Container Deployment
@@ -93,13 +93,13 @@ This is the highest-priority source and overrides all other configuration.
 uvx anpr2mqtt --mqtt.host 192.168.1.10 --mqtt.port 1884 --log_level DEBUG
 ```
 
-Run `uvx anpr2mqtt --help` to see all available flags, and find more information at [Debug Tools](debug_tools.md)
+Run `uvx anpr2mqtt --help` to see all available flags, and find more information at [Debug Tools](docs/help/debug_tools.md)
 
 When running outside Docker, OCR also needs the `tesseract` binary installed, e.g. `brew install tesseract` on macOS.
 
 ## Home Assistant Integration
 
-See [Home Assistant Integration](homeassistant.md) for configuration and example notification automation.
+See [Home Assistant Integration](docs/usage/homeassistant.md) for configuration and example notification automation.
 
 ### Environment Variables
 
@@ -128,12 +128,12 @@ Leaving it out means `plate`, so older configurations still work, but any event 
 with a plate sensor, even on a camera with no ANPR.
 
 A regular expression can be defined to match different file name formats, such as for other events,
-`10.180.10.30_01_20261127071024588_SCENE_CHANGE_DETECTION.jpg`, see [Other Events](camera.md#other-events).
+`10.180.10.30_01_20261127071024588_SCENE_CHANGE_DETECTION.jpg`, see [Other Events](docs/usage/camera.md#other-events).
 
 ## Image Box Coordinates
 
 Where cameras provide an estimated direction for the vehicle, this can be captured via OCR and
-included in the response. See [OCR](ocr.md) for an explanation and examples.
+included in the response. See [OCR](docs/usage/ocr.md) for an explanation and examples.
 
 ## Auto Clear
 

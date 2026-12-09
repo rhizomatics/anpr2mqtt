@@ -1,6 +1,14 @@
+---
+icon:
+description: Guidance on setting up a development environment
+---
 # Development Setup
 
 ## First Time
+
+[mise-en-place](https://mise.jdx.dev) is recommended for tool setup, and `mise install` will use the `mise.toml` file shipped with the repo.
+
+### Alternative
 
 ```bash
 # Install uv

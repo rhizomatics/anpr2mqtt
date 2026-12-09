@@ -1,12 +1,16 @@
+---
+description: Using optical character recognition to pull selected text out of images
+icon: material/ocr
+---
 # OCR
 
 Any number of textual fields can be scanned from the image. By default this happens for `vehicle_direction` as in this Hikvision example.
 
-![OCR Direction Example](assets/images/ocr-example.png){width=600}
+![OCR Direction Example](../assets/images/ocr-example.png){width=600}
 
 Each field can have optional permitted values (`Unknown` returned if none of them found) and a set of corrections to handle occasional OCR errors, where corrections are simple strings or regular expressions.
 
-Use the [OCR Tool](debug_tools.md#ocr-ocr_file) for quick tests of configuration with a local image
+Use the [OCR Tool](../help/debug_tools.md#ocr-ocr_file) for quick tests of configuration with a local image
 
 ## OCR Stages
 
@@ -58,7 +62,7 @@ ocr:
       - Back.*
 ```
 
-Use the [debug tools](./debug_tools.md) to quickly iterate over an image, for example:
+Use the [debug tools](../help/debug_tools.md) to quickly iterate over an image, for example:
 
 ```bash
 uvx --from anpr2mqtt anprtools ocr_file 20260130174327627_K39ZTB_VEHICLE_DETECTION.jpg

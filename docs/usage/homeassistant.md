@@ -1,3 +1,8 @@
+---
+icon: simple/homeassistant
+description: Integrating with Home Assistant via MQTT
+---
+
 # HomeAssistant Integration
 
  `anpr2mqtt` represents each ANPR cameras as a [MQTT Sensor](https://www.home-assistant.io/integrations/sensor.mqtt/) and [MQTT Image](https://www.home-assistant.io/integrations/image.mqtt/) entities, and uses [MQTT discovery](https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery) so that HomeAssistant automatically picks up components discovered by ANPR2MQTT with zero configuration on HomeAssistant itself. 
@@ -78,7 +83,7 @@ In general, no configuration is needed, if Home Assistant is already running wit
 
 Make sure `anpr2mqtt` is publishing to the same broker, the [MQTT Integration](https://www.home-assistant.io/integrations/mqtt/) is installed and automatic discovery is not disabled.
 
-![Home Assistant MQTT Integration configuration](assets/images/ha_mqtt_discovery.png "Home Assistant MQTT Discovery")
+![Home Assistant MQTT Integration configuration](../assets/images/ha_mqtt_discovery.png "Home Assistant MQTT Discovery")
 
 The `homeassistant` default topic prefix matches the default ANPR2MQTT config, if its changed in HomeAssistant, then the ANPR2MQTT config must be changed to match.
 
@@ -195,7 +200,7 @@ From the [Entities View](https://www.home-assistant.io/docs/configuration/entiti
 [Developer Tools](https://www.home-assistant.io/docs/tools/dev-tools/), filter
 the entities by `anpr.` 
 
-![Home Assistant Entities](assets/images/ha_entities.png){width=640}
+![Home Assistant Entities](../assets/images/ha_entities.png){width=640}
 
 ## Republishing on Home Assistant restart
 
@@ -210,7 +215,7 @@ A single target, a group, or any mix of groups and targets, can be given an `ent
 Home Assistant as a sensor, with the state value being the last sighting timestamp, and the attributes
 being the combined history of the targets.
 
-![Group Sensor](./assets/images/group_sensor.png)
+![Group Sensor](../assets/images/group_sensor.png)
 
 ## More Home Assistant information
 

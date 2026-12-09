@@ -64,7 +64,7 @@
 
 # 1.3.0
 
-This version adds support for an upcoming [Camera AutoNotify](https://camera-autonotify.rhizomatics.org.uk/developer/design/rfcs/rfc0003_anpr2mqtt/) release that will support ANPR2MQTT. The changes may also be generally useful where this app used in conjunction with Frigate.
+This version adds support for an upcoming [Camera AutoNotify](https://camera-autonotify.rhizomatics.org.uk/developer/rfcs/rfc0003_anpr2mqtt/) release that will support ANPR2MQTT. The changes may also be generally useful where this app used in conjunction with Frigate.
 
 ## ✨ Enhancements
 - Home Assistant devices now have manufacturer `Rhizomatics` and model `anpr2mqtt`, so integrations building on anpr2mqtt, such as Camera AutoNotify, can recognise them for certain. The device identifier is unchanged, so existing devices are kept
@@ -103,7 +103,7 @@ This version adds support for an upcoming [Camera AutoNotify](https://camera-aut
     - sets `offline` as its MQTT last will, so the broker publishes it if the service crashes or is killed
   - Every discovery config includes this as its `availability_topic`
   - **Behaviour change**: while ANPR2MQTT is down, its entities in Home Assistant show as *unavailable* rather than keeping their last state. They come back when it reconnects
-  - See [Home Assistant Integration](./homeassistant.md#availability)
+  - See [Home Assistant Integration](usage/homeassistant.md#availability)
 - MQTT subscriptions, to Home Assistant status and Frigate events, are now renewed after a reconnect to the broker. Previously a dropped connection silently stopped Frigate events and Home Assistant restart detection until ANPR2MQTT was restarted
 ## 📝 Other changes
 - Shrink docker image by removing build tooling
