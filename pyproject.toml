@@ -52,6 +52,7 @@ anpr2mqtt = "anpr2mqtt:run"
 anprtools = "anpr2mqtt:tools"
 
 [tool.uv]
+prerelease = "disallow"
 compile-bytecode = true
 managed = true
 exclude-newer = "7 days"
