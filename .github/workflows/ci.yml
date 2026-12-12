@@ -92,7 +92,7 @@ jobs:
         fi
         git config user.name "github-actions[bot]"
         git config user.email "github-actions[bot]@users.noreply.github.com"
-        cp -r "$GITHUB_WORKSPACE/badges" .
+        cp -R "$GITHUB_WORKSPACE/badges" .
         git add badges
         if git commit -m "Update badges [skip ci]"; then
           git push origin badges --force
