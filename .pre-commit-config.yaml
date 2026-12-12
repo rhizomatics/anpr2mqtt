@@ -27,7 +27,7 @@ repos:
       - id: check-shebang-scripts-are-executable
         name: Check shell scripts are executable
   - repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 0.13.12
+    rev: 0.13.13
     hooks:
       - id: uv-lock
   - repo: https://github.com/astral-sh/ruff-pre-commit
@@ -87,8 +87,8 @@ repos:
         args: ["-c", "pyproject.toml"]
         additional_dependencies: ["bandit[toml]"]
 
-  - repo: https://github.com/Mateusz-Grzelinski/actionlint-py
-    rev: v1.7.12.25
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
     hooks:
       - id: actionlint
   - repo: https://github.com/sirosen/texthooks
