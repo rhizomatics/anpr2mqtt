@@ -47,6 +47,7 @@ hooks:
   - docs_hooks/child_pills.py
   - docs_hooks/external_links.py
   - docs_hooks/root_includes.py
+  - docs_hooks/serve_link_check.py
 
 extra:
   version:
