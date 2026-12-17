@@ -97,7 +97,7 @@ def main_loop() -> None:
     log.info("ANPR2MQTT %s starting up", anpr2mqtt.version)  # pyright: ignore[reportAttributeAccessIssue]
     log.info(
         f"System {platform.system()} node {platform.node()}"
-        "{platform.release()},  {platform.version()}, {platform.machine()}"
+        "rel {platform.release()} ver {platform.version()} arch {platform.machine()}"
     )
 
     for target_type in settings.targets:
