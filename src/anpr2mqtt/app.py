@@ -1,4 +1,5 @@
 import logging
+import platform
 import sys
 import threading
 from typing import Any
@@ -94,6 +95,11 @@ def main_loop() -> None:
     if settings.log_level != "INFO":
         configure_logging(getattr(logging, str(settings.log_level)))
     log.info("ANPR2MQTT %s starting up", anpr2mqtt.version)  # pyright: ignore[reportAttributeAccessIssue]
+    log.info(
+        f"System {platform.system()} node {platform.node()}"
+        "{platform.release()},  {platform.version()}, {platform.machine()}"
+    )
+
     for target_type in settings.targets:
         log.info(
             "ANPR2MQTT %s target groups, %s corrections, %s ignore patterns",
