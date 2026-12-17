@@ -1,9 +1,10 @@
 import os
 import re
 import warnings
+from collections.abc import Mapping
 from enum import StrEnum, auto
 from pathlib import Path
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, get_args, get_origin
 
 from pydantic import (
     BaseModel,
@@ -679,3 +680,47 @@ def _seen_configuration(settings_cls: type[BaseSettings]) -> list[str]:
             "such as -e MQTT__HOST, use --env-file, or mount a config file"
         )
     return lines
+
+
+def unmatched_env_vars(settings_cls: type[BaseModel], environ: Mapping[str, str] | None = None) -> list[str]:
+    """Warnings for env vars written as nested settings, SECTION__KEY, that match no setting, so are silently ignored"""
+    lines: list[str] = []
+    for name in sorted(os.environ if environ is None else environ):
+        if "__" not in name.strip("_"):
+            continue
+        parts: list[str] = name.lower().split("__")
+        problem: str | None = _unmatched_path(settings_cls, parts)
+        if problem is not None:
+            lines.append(f"Env var {name} is ignored: {problem}")
+    return lines
+
+
+def _field_named(model: type[BaseModel], key: str) -> Any:
+    return next((f for name, f in model.model_fields.items() if key in (name, f.alias)), None)
+
+
+def _nested_model(annotation: Any) -> type[BaseModel] | None:
+    """Find the settings section a field holds, looking inside Optional and Annotated"""
+    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+        return annotation
+    if get_origin(annotation) in (dict, list):
+        return None
+    return next((m for arg in get_args(annotation) if (m := _nested_model(arg)) is not None), None)
+
+
+def _unmatched_path(model: type[BaseModel], parts: list[str]) -> str | None:
+    for i, part in enumerate(parts):
+        field = _field_named(model, part)
+        if field is None:
+            if i + 1 < len(parts) and _field_named(model, f"{part}_{parts[i + 1]}") is not None:
+                fixed = [*parts[:i], f"{part}_{parts[i + 1]}", *parts[i + 2 :]]
+                return f"no setting matches it, did you mean {'__'.join(fixed).upper()}?"
+            return f"no setting matches {'.'.join(parts[: i + 1])}"
+        if i + 1 == len(parts):
+            return None
+        nested = _nested_model(field.annotation)
+        if nested is None:
+            # a dict or list takes keys of its own, and below a single setting fails validation anyway
+            return None
+        model = nested
+    return None

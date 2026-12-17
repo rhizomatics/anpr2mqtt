@@ -41,6 +41,7 @@ from anpr2mqtt.settings import (
     linked_cameras,
     setting_source,
     settings_error_report,
+    unmatched_env_vars,
 )
 from anpr2mqtt.tracker import Tracker, compute_time_analysis
 from anpr2mqtt.upload_handler import UploadHandler
@@ -96,6 +97,8 @@ def main_loop() -> None:
     if settings.log_level != "INFO":
         configure_logging(getattr(logging, str(settings.log_level)))
     log.info("ANPR2MQTT %s starting up", anpr2mqtt.version)  # pyright: ignore[reportAttributeAccessIssue]
+    for line in unmatched_env_vars(Settings):
+        log.warning(line)
     log.info(
         f"System {platform.system()} {platform.machine()} node {platform.node()}"
         f" rel {platform.release()} ver {platform.version()}"

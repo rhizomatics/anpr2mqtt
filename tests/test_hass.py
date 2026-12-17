@@ -7,6 +7,7 @@ from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
+from paho.mqtt.enums import MQTTErrorCode
 from PIL import Image
 
 from anpr2mqtt.const import ImageInfo
@@ -17,7 +18,9 @@ from anpr2mqtt.tracker import Sighting
 
 @pytest.fixture
 def mock_client() -> Mock:
-    return Mock()
+    client = Mock()
+    client.publish.return_value.rc = MQTTErrorCode.MQTT_ERR_SUCCESS
+    return client
 
 
 @pytest.fixture
@@ -577,10 +580,28 @@ def test_state_with_event_topic_fires_event(
     calls = {c.args[0]: c.kwargs for c in mock_client.publish.call_args_list}
     assert calls["anpr2mqtt/scene_change/cameras/cam1/state"]["retain"] is True
     assert calls["ev/topic"]["retain"] is False
+    assert calls["ev/topic"]["qos"] == 1, "kept by paho across a reconnect"
     event = json.loads(calls["ev/topic"]["payload"])
     assert event["event_type"] == "scene_change"
     assert event["image_event"] == "SCENE_CHANGE_DETECTION"
     assert event["description"] == "Scene change"
+
+
+@pytest.mark.parametrize(
+    ("rc", "message"),
+    [
+        (MQTTErrorCode.MQTT_ERR_NO_CONN, "queued until reconnect"),
+        (MQTTErrorCode.MQTT_ERR_QUEUE_SIZE, "not published"),
+    ],
+)
+def test_event_publish_failure_is_logged(
+    publisher: HomeAssistantPublisher, mock_client: Mock, camera: CameraSettings, rc: MQTTErrorCode, message: str
+) -> None:
+    mock_client.publish.return_value.rc = rc
+    info = ImageInfo(None, "SCENE_CHANGE_DETECTION", dt.datetime(2026, 11, 27, 7, 10, 24, tzinfo=dt.UTC), "jpg", 10)
+    with patch("anpr2mqtt.hass.log") as log:
+        publisher.post_state_message("state/topic", None, _scene_event(), camera, image_info=info, event_topic="ev/t")
+    assert any(message in c.args[0] for c in log.warning.call_args_list)
 
 
 def test_cleared_state_fires_no_event(

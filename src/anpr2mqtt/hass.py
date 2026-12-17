@@ -530,10 +530,16 @@ class HomeAssistantPublisher:
             self._state_posts[topic] = self._state_posts.get(topic, 0) + 1
             self._publish_state(topic, payload, event_config, camera)
             if event_topic and image_info and not error:
-                # not retained, or Home Assistant would fire the event again on restart
+                # not retained, or Home Assistant would fire the event again on restart; qos 1 so paho
+                # keeps it and sends it after a reconnect, where a qos 0 message is dropped
                 event_msg: str = json.dumps({"event_type": event_config.event, **payload})
-                self.client.publish(event_topic, payload=event_msg, qos=0, retain=False)
-                log.debug("Published HA MQTT Event message to %s", event_topic)
+                info: mqtt.MQTTMessageInfo = self.client.publish(event_topic, payload=event_msg, qos=1, retain=False)
+                if info.rc == mqtt.MQTTErrorCode.MQTT_ERR_SUCCESS:
+                    log.debug("Published HA MQTT Event message to %s", event_topic)
+                elif info.rc == mqtt.MQTTErrorCode.MQTT_ERR_NO_CONN:
+                    log.warning("Not connected to broker, event to %s queued until reconnect", event_topic)
+                else:
+                    log.warning("Event to %s not published: %s", event_topic, mqtt.error_string(info.rc))
         except Exception as e:
             log.error("Failed to publish event %s: %s", payload, e, exc_info=1)
 

@@ -1,8 +1,12 @@
+
 # 1.4.4
 
 ## ✨ Enhancements
 - New `event_id`
   - Every sighting and event published has an `event_id`, a [ULID](https://github.com/ulid/spec) timed by its image, so what it's passed on to, such as Camera Auto Notify's notifications and Supernotify's archive, can find it again. It's the same each time the sighting is published, such as with new image counts. A sighting from Frigate keeps its `frigate_event_id` too
+- Startup warns about an env var written as a nested setting, with `__`, that matches no setting and so is ignored, such as `LOG__LEVEL` for `LOG_LEVEL`, suggesting the name that may have been meant
+## 🐛 Fixes
+- A sighting's Home Assistant event is published with QoS 1, so one published during a brief broker disconnect is sent when the connection comes back, where before it could be lost without trace while the sensor, image and history still updated. An event that can't be sent now logs a warning
 ## 📝 Other changes
 - Eclipse Paho MQTT client library updated to v2.2.0
 - Startup log now has OS release details and mqtt client library version

@@ -354,3 +354,37 @@ def test_settings_error_report_explains_container_env(monkeypatch: pytest.Monkey
     monkeypatch.setattr(settings, "CONTAINER_MARKERS", (str(marker),))
     lines = settings_error_report(Settings, _settings_error({}))
     assert any(line.startswith("Running in a container") and "-e MQTT__HOST" in line for line in lines)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("LOG__LEVEL", "Env var LOG__LEVEL is ignored: no setting matches it, did you mean LOG_LEVEL?"),
+        (
+            "MQTT__CLIENT__ID",
+            "Env var MQTT__CLIENT__ID is ignored: no setting matches it, did you mean MQTT__CLIENT_ID?",
+        ),
+        ("MQTT__HOSTNAME", "Env var MQTT__HOSTNAME is ignored: no setting matches mqtt.hostname"),
+        ("MQQT__HOST", "Env var MQQT__HOST is ignored: no setting matches mqqt"),
+    ],
+)
+def test_unmatched_env_vars_flagged(name: str, expected: str) -> None:
+    from anpr2mqtt.settings import Settings, unmatched_env_vars
+
+    assert unmatched_env_vars(Settings, {name: "x"}) == [expected]
+
+
+def test_matching_env_vars_not_flagged() -> None:
+    from anpr2mqtt.settings import Settings, unmatched_env_vars
+
+    environ = {
+        "MQTT__HOST": "broker",
+        "mqtt__pass": "by alias, any case",
+        "MQTT__PASSWORD": "by name",
+        "DVLA__API_KEY": "key",
+        "TARGETS__PLATE__GROUPS": "[]",
+        "LOG_LEVEL": "DEBUG",
+        "PATH": "/usr/bin",
+        "__CF_USER_TEXT_ENCODING": "0x0",
+    }
+    assert unmatched_env_vars(Settings, environ) == []
