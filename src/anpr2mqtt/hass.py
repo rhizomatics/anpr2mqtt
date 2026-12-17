@@ -123,7 +123,7 @@ class HomeAssistantPublisher:
         )
 
     def on_message(self, _client: mqtt.Client, _userdata: Any, msg: mqtt.MQTTMessage) -> None:
-        """Callback for incoming MQTT messages"""  # ruff: ignore[non-imperative-mood]
+        """Callback for incoming MQTT messages"""  # ruff: ignore[non-imperative-docstring-summary]
         if msg.topic == self.hass_status_topic:
             decoded: str | None = msg.payload.decode("utf-8") if msg.payload else None
             if decoded == "offline":

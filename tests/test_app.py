@@ -22,8 +22,8 @@ from anpr2mqtt.settings import (
 def _make_rc(name: str, eq_zero: bool = True) -> Mock:
     rc = MagicMock()
     rc.getName.return_value = name
-    rc.__eq__ = lambda self, other: eq_zero and other == 0  # type: ignore[method-assign,misc,assignment]  # ruff: ignore[unused-lambda-argument]
-    rc.__ne__ = lambda self, other: not (eq_zero and other == 0)  # type: ignore[method-assign,misc,assignment]  # ruff: ignore[unused-lambda-argument]
+    rc.__eq__ = lambda self, other: eq_zero and other == 0  # type: ignore[method-assign,misc,assignment]  # ruff: ignore[unused-lambda-parameter]
+    rc.__ne__ = lambda self, other: not (eq_zero and other == 0)  # type: ignore[method-assign,misc,assignment]  # ruff: ignore[unused-lambda-parameter]
     rc.__str__.return_value = name  # type: ignore[attr-defined]
     return rc
 
@@ -168,7 +168,7 @@ def test_main_loop_mqtt_client_id() -> None:
 def test_mqtt_client_id_default() -> None:
     from anpr2mqtt.settings import MQTTSettings
 
-    assert MQTTSettings(user="u", password="p").client_id == "anpr2mqtt"  # ruff: ignore[hardcoded-password-func-arg]
+    assert MQTTSettings(user="u", password="p").client_id == "anpr2mqtt"  # ruff: ignore[hardcoded-password-argument]
 
 
 def test_main_loop_mqtt_protocol_31() -> None:
