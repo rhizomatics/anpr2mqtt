@@ -1,7 +1,11 @@
 # 1.4.4
 
 ## ✨ Enhancements
-- Every sighting and event published has an `event_id`, a [ULID](https://github.com/ulid/spec) timed by its image, so what it's passed on to, such as Camera Auto Notify's notifications and Supernotify's archive, can find it again. It's the same each time the sighting is published, such as with new image counts. A sighting from Frigate keeps its `frigate_event_id` too
+- New `event_id`
+  - Every sighting and event published has an `event_id`, a [ULID](https://github.com/ulid/spec) timed by its image, so what it's passed on to, such as Camera Auto Notify's notifications and Supernotify's archive, can find it again. It's the same each time the sighting is published, such as with new image counts. A sighting from Frigate keeps its `frigate_event_id` too
+## 📝 Other changes
+- Eclipse Paho MQTT client library updated to v2.2.0
+- Startup log now has OS release details and mqtt client library version
 
 # 1.4.3
 

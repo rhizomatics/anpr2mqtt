@@ -123,7 +123,7 @@ def main_loop() -> None:
     else:
         log.debug("No valid MQTT protocol version found (%s), setting to default v3.11", settings.mqtt.protocol)
         protocol = MQTTProtocolVersion.MQTTv311
-    log.info(f"MQTT protocol set to {protocol}, paha client {PAHO_VERSION}")
+    log.info(f"MQTT protocol set to {protocol}, paho client {PAHO_VERSION}")
 
     avail_topic: str = availability_topic(settings.mqtt.topic_root)
     try:
