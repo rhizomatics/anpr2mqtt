@@ -1,8 +1,10 @@
 import logging
 import platform
+import signal
 import sys
 import threading
-from typing import Any
+from pathlib import Path
+from typing import Any, Final
 
 import paho.mqtt.client as mqtt
 import structlog
@@ -397,6 +399,11 @@ def shutdown_mqtt(client: mqtt.Client, avail_topic: str) -> None:
     client.loop_stop()
 
 
+# EX_CONFIG from sysexits.h
+SETTINGS_EXIT_CODE: Final[int] = 78
+CONFIG_POLL_SECONDS: Final[float] = 5
+
+
 class Anpr2MQTT(Settings):
     def cli_cmd(self) -> None:
         main_loop()
@@ -424,3 +431,34 @@ def run() -> None:
             log.error(line)
         log.error("Use --help for a full set of config")
         log.error("Use the anprtools CLI for testing out directory watch, image analysis and APIs")
+        if in_container():
+            wait_for_config_change(Path(str(Anpr2MQTT.model_config.get("yaml_file"))))
+        sys.exit(SETTINGS_EXIT_CODE)
+
+
+def _file_state(path: Path) -> tuple[float, int] | None:
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return (stat.st_mtime, stat.st_size)
+
+
+def wait_for_config_change(path: Path, poll_seconds: float = CONFIG_POLL_SECONDS) -> None:
+    """Wait until the config file changes or a stop is asked for
+
+    So a container with a restart policy isn't restarted over and over with the same settings
+    """
+    log.error(
+        "Waiting for %s to change before exiting, rather than restart with the same settings; "
+        "env vars and arguments need the container recreated",
+        path,
+    )
+    stop = threading.Event()
+    # PID 1 in a container ignores SIGTERM unless it has a handler, so docker stop would wait to kill it
+    signal.signal(signal.SIGTERM, lambda *_args: stop.set())
+    initial = _file_state(path)
+    while not stop.wait(poll_seconds):
+        if _file_state(path) != initial:
+            log.info("%s changed, exiting to restart with it", path)
+            return

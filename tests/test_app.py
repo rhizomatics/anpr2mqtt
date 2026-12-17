@@ -6,7 +6,15 @@ from unittest.mock import MagicMock, Mock, patch
 import pytest
 from structlog.testing import capture_logs
 
-from anpr2mqtt.app import main_loop, on_connect, on_disconnect, shutdown_mqtt
+from anpr2mqtt.app import (
+    SETTINGS_EXIT_CODE,
+    main_loop,
+    on_connect,
+    on_disconnect,
+    run,
+    shutdown_mqtt,
+    wait_for_config_change,
+)
 from anpr2mqtt.settings import (
     CameraSettings,
     DVLASettings,
@@ -704,3 +712,52 @@ def test_main_loop_sweeps_stale_entities_only_if_all_events_started(tmp_path: Pa
 
     sweeps = [c for c in thread.call_args_list if c.kwargs.get("name") == "hass-sweep"]
     assert len(sweeps) == (0 if event_fails else 1)
+
+
+@pytest.mark.parametrize("container", [False, True])
+def test_run_with_invalid_settings_exits_with_failure(monkeypatch: pytest.MonkeyPatch, container: bool) -> None:
+    monkeypatch.setattr("sys.argv", ["anpr2mqtt"])
+    monkeypatch.setenv("LOG_LEVEL", "debug")
+    with (
+        patch("anpr2mqtt.app.in_container", return_value=container),
+        patch("anpr2mqtt.app.wait_for_config_change") as wait,
+        pytest.raises(SystemExit) as exited,
+    ):
+        run()
+    assert exited.value.code == SETTINGS_EXIT_CODE
+    assert wait.called is container, "waits only in a container, where a restart policy would loop"
+
+
+def test_wait_for_config_change_returns_when_file_changes(tmp_path: Path) -> None:
+    import threading
+
+    config = tmp_path / "anpr2mqtt.yaml"
+    config.write_text("log_level: debug\n")
+    threading.Timer(0.1, lambda: config.write_text("log_level: DEBUG\n")).start()
+    with capture_logs() as logs:
+        wait_for_config_change(config, poll_seconds=0.02)
+    assert any("changed, exiting" in entry["event"] for entry in logs)
+
+
+def test_wait_for_config_change_returns_when_created(tmp_path: Path) -> None:
+    import threading
+
+    config = tmp_path / "anpr2mqtt.yaml"
+    threading.Timer(0.1, lambda: config.write_text("mqtt: {}\n")).start()
+    wait_for_config_change(config, poll_seconds=0.02)
+    assert config.exists()
+
+
+def test_wait_for_config_change_returns_on_sigterm(tmp_path: Path) -> None:
+    import os
+    import signal
+    import threading
+
+    previous = signal.getsignal(signal.SIGTERM)
+    try:
+        threading.Timer(0.1, lambda: os.kill(os.getpid(), signal.SIGTERM)).start()
+        with capture_logs() as logs:
+            wait_for_config_change(tmp_path / "absent.yaml", poll_seconds=0.02)
+        assert not any("changed, exiting" in entry["event"] for entry in logs)
+    finally:
+        signal.signal(signal.SIGTERM, previous)

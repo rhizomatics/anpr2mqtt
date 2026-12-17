@@ -1,4 +1,9 @@
 
+# 1.4.5
+
+## 🐛 Fixes
+- Settings that aren't valid, such as `LOG_LEVEL=debug`, no longer have a container with a restart policy restarted over and over: it logs the problem once and waits for the config file to change, or to be stopped, before exiting, and exits with a failure code (78) rather than 0
+
 # 1.4.4
 
 ## ✨ Enhancements
@@ -7,6 +12,7 @@
 - Startup warns about an env var written as a nested setting, with `__`, that matches no setting and so is ignored, such as `LOG__LEVEL` for `LOG_LEVEL`, suggesting the name that may have been meant
 ## 🐛 Fixes
 - A sighting's Home Assistant event is published with QoS 1, so one published during a brief broker disconnect is sent when the connection comes back, where before it could be lost without trace while the sensor, image and history still updated. An event that can't be sent now logs a warning
+- Settings that aren't valid, such as `LOG_LEVEL=debug`, no longer have a container with a restart policy restarted over and over: it logs the problem once and waits for the config file to change, or to be stopped, before exiting, and exits with a failure code (78) rather than 0
 ## 📝 Other changes
 - Eclipse Paho MQTT client library updated to v2.2.0
 - Startup log now has OS release details and mqtt client library version
