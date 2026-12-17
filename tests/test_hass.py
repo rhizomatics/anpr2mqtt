@@ -1,5 +1,6 @@
 import datetime as dt
 import json
+import re
 import threading
 from pathlib import Path
 from typing import Any
@@ -9,7 +10,7 @@ import pytest
 from PIL import Image
 
 from anpr2mqtt.const import ImageInfo
-from anpr2mqtt.hass import DEVICE_MANUFACTURER, DEVICE_MODEL, HomeAssistantPublisher
+from anpr2mqtt.hass import DEVICE_MANUFACTURER, DEVICE_MODEL, HomeAssistantPublisher, new_ulid
 from anpr2mqtt.settings import CameraSettings, EventSettings, HomeAssistantSettings, Target
 from anpr2mqtt.tracker import Sighting
 
@@ -369,6 +370,40 @@ def test_post_state_message_with_all_fields(
     assert payload["live_url"] == "http://cam1/live"
     assert payload["linked_cameras"] == {}
     assert payload["reg_info"] == {"make": "FORD"}
+    assert payload["event_id"].startswith(new_ulid(image_info.timestamp)[:10])
+
+
+def test_new_ulid() -> None:
+    at = dt.datetime(2025, 6, 2, 10, 30, 45, 123000, tzinfo=dt.UTC)
+    first, second = new_ulid(at), new_ulid(at)
+    # 26 characters of Crockford's base 32, never more than 128 bits
+    assert re.fullmatch(r"[0-7][0-9A-HJKMNP-TV-Z]{25}", first)
+    assert first != second
+    # the time first, so it sorts by time
+    assert first[:10] == second[:10] == "01JWR33543"
+    assert new_ulid(at + dt.timedelta(milliseconds=1)) > second
+
+
+def test_event_id_kept_when_republished(
+    publisher: HomeAssistantPublisher, mock_client: Mock, event_config: EventSettings, camera: CameraSettings
+) -> None:
+    """The same sighting has the same id when its state is published again, such as with new image counts"""
+    image_info = ImageInfo(
+        target=None, event="FACE", timestamp=dt.datetime(2025, 6, 2, tzinfo=dt.UTC), ext="jpg", size=1
+    )
+    publisher.post_state_message(
+        "anpr2mqtt/face/cam1/state", sighting=None, event_config=event_config, camera=camera, image_info=image_info
+    )
+    first = json.loads(mock_client.publish.call_args.kwargs["payload"])["event_id"]
+    # what refresh_image_stats publishes again
+    assert publisher._last_state["anpr2mqtt/face/cam1/state"][0]["event_id"] == first
+
+
+def test_no_event_id_without_image(
+    publisher: HomeAssistantPublisher, mock_client: Mock, event_config: EventSettings, camera: CameraSettings
+) -> None:
+    publisher.post_state_message("anpr2mqtt/anpr/cam1/state", sighting=None, event_config=event_config, camera=camera)
+    assert "event_id" not in json.loads(mock_client.publish.call_args.kwargs["payload"])
 
 
 def test_post_state_message_with_error(

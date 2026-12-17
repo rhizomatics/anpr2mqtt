@@ -44,6 +44,7 @@ easier to read Home Assistant automations.
 | history.previous_sightings | 15                                                                                  |
 | history.last_seen       | 2026-01-08T14:15:28.000319+00:00                                                       |
 | event_time              | 2026-01-08T14:15:28.000320+00:00                                                       |
+| event_id                | 01KEFBQ9M0Z8V5N2C4XJ7RTW3H, a [ULID](https://github.com/ulid/spec), timed by the image, the same each time the sighting is published |
 | event_image_url         | http://192.168.10.10/cctv//ftp/Driveway/20260108141528320_J23TST_VEHICLE_DETECTION.jpg |
 | image_event             | VEHICLE DETECTION                                                                      |
 | ext                     | jpg                                                                                    |
