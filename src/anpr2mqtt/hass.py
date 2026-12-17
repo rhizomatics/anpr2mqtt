@@ -1,5 +1,7 @@
+import datetime as dt
 import json
 import random
+import secrets
 import threading
 import time
 from io import BytesIO
@@ -48,6 +50,20 @@ def publish_availability(client: mqtt.Client, topic: str, online: bool) -> mqtt.
     payload: str = AVAILABILITY_ONLINE if online else AVAILABILITY_OFFLINE
     log.debug("Publishing availability %s to %s", payload, topic)
     return client.publish(topic, payload=payload, qos=1, retain=True)
+
+
+# Crockford's base 32, as a ULID is written
+_ULID_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+
+
+def new_ulid(at: dt.datetime) -> str:
+    """Make a ULID for the time given.
+
+    Its first 10 characters are the milliseconds since 1970, the other 16 random, so each is unique, and sorting them
+    sorts by time.
+    """
+    value = (int(at.timestamp() * 1000) & (2**48 - 1)) << 80 | secrets.randbits(80)
+    return "".join(_ULID_ALPHABET[(value >> shift) & 31] for shift in range(125, -1, -5))
 
 
 class HomeAssistantPublisher:
@@ -494,6 +510,9 @@ class HomeAssistantPublisher:
             payload["source"] = source
         if frigate_event_id is not None:
             payload["frigate_event_id"] = frigate_event_id
+        if image_info is not None:
+            # what the sighting or event is known by, the same when its state is published again with new counts
+            payload["event_id"] = new_ulid(image_info.timestamp)
         if frigate_ui_url is not None:
             payload["frigate_ui_url"] = frigate_ui_url
 
