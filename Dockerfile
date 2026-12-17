@@ -6,7 +6,7 @@ ARG BASE_IMAGE=python-base
 # Pinned base image, kept here in one place and updated by Dependabot, which moves the digest as well
 # as the tag, after its own cooldown, so a release build is reproducible. Keep the tag: without it
 # Dependabot follows `latest`, which is only the uv binary, with no shell, apt or Python.
-FROM ghcr.io/astral-sh/uv:python3.14-trixie-slim@sha256:edc1cbef5044ece3f59957f8d62341d41057aee9841199f13fc812fcdd1d5bd9 AS python-base
+FROM ghcr.io/astral-sh/uv:python3.14-trixie-slim@sha256:4648f52de7c1fa4f0c72f5db9e57aac7eb079ffa2c0be692b7fe39ac0fd50fd3 AS python-base
 
 # Build stage: resolve and install the app plus its dependencies into a venv
 FROM ${BASE_IMAGE} AS builder

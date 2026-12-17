@@ -1,4 +1,4 @@
-# 1.5.0
+# 1.4.4
 
 ## ✨ Enhancements
 - Every sighting and event published has an `event_id`, a [ULID](https://github.com/ulid/spec) timed by its image, so what it's passed on to, such as Camera Auto Notify's notifications and Supernotify's archive, can find it again. It's the same each time the sighting is published, such as with new image counts. A sighting from Frigate keeps its `frigate_event_id` too

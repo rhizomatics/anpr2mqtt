@@ -1,6 +1,6 @@
 [project]
 name = "anpr2mqtt"
-version = "1.5.0"
+version = "1.4.4"
 description = "File creation event to MQTT bridge for Home Assistant, specialising in ANPR/ALPR"
 authors = [
     { name = "jey burrows", email = "jrb@rhizomatics.org.uk" }
@@ -146,10 +146,10 @@ preview=true
 select = ["E", "C","RET", "F", "B", "W", "I", "C90", "N", "D", "UP", "YTT", 
     "RUF","PGH","PT","T20","DTZ","TD","PTH","ARG","INT","TC","TID","SIM","PERF","ASYNC","ANN","S","A","COM","C4"]
 ignore = [
-    "tab-indentation","indentation-with-invalid-multiple","indentation-with-invalid-multiple-comment","over-indented","docstring-tab-indentation","triple-single-quotes","bad-quotes-inline-string","bad-quotes-multiline-string","missing-trailing-comma","prohibited-trailing-comma","single-line-implicit-string-concatenation","multi-line-implicit-string-concatenation", # std formatter conflicts
-    "incorrect-blank-line-before-class","multi-line-summary-second-line", # other formatter clashes
+    "tab-indentation","indentation-with-invalid-multiple","indentation-with-invalid-multiple-comment","over-indented","docstring-tab-indentation","unconventional-docstring-quotes","bad-quotes-inline-string","bad-quotes-multiline-string","missing-trailing-comma","unnecessary-trailing-comma","single-line-implicit-string-concatenation","multi-line-implicit-string-concatenation", # std formatter conflicts
+    "incorrect-blank-line-before-class-docstring","multiline-docstring-summary-on-first-line", # other formatter clashes
     "missing-todo-author","missing-todo-link","missing-todo-description",
-    "undocumented-public-function","undocumented-public-module","undocumented-public-class","undocumented-public-method","undocumented-public-package","undocumented-public-init","missing-terminal-punctuation","missing-trailing-period","missing-terminal-punctuation","any-type",
+    "undocumented-public-function","undocumented-public-module","undocumented-public-class","undocumented-public-method","undocumented-public-package","undocumented-public-init","docstring-summary-without-terminal-punctuation","docstring-summary-without-period","docstring-summary-without-terminal-punctuation","any-type",
     "assert","complex-structure","repeated-append",
     "subprocess-popen-with-shell-equals-true","start-process-with-partial-path","suspicious-subprocess-import" ] # subprocess usage
 unfixable = ["B"]
