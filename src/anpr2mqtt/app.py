@@ -96,8 +96,8 @@ def main_loop() -> None:
         configure_logging(getattr(logging, str(settings.log_level)))
     log.info("ANPR2MQTT %s starting up", anpr2mqtt.version)  # pyright: ignore[reportAttributeAccessIssue]
     log.info(
-        f"System {platform.system()} node {platform.node()}"
-        f"rel {platform.release()} ver {platform.version()} arch {platform.machine()}"
+        f"System {platform.system()} {platform.machine()} node {platform.node()}"
+        f" rel {platform.release()} ver {platform.version()}"
     )
 
     for target_type in settings.targets:
