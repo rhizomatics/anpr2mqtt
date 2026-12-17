@@ -3,6 +3,7 @@
 
 ## 🐛 Fixes
 - Settings that aren't valid, such as `LOG_LEVEL=debug`, no longer have a container with a restart policy restarted over and over: it logs the problem once and waits for the config file to change, or to be stopped, before exiting, and exits with a failure code (78) rather than 0
+- Stopping the container, such as with `docker stop`, is a clean shutdown: entities are marked unavailable and the MQTT connection closed at once, where before the container ignored the stop signal and was killed 10 seconds later, leaving the broker to mark them unavailable
 
 # 1.4.4
 

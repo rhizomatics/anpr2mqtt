@@ -156,6 +156,41 @@ def test_main_loop_minimal() -> None:
     mock_client.disconnect.assert_called_once()
 
 
+def test_main_loop_stops_cleanly_on_sigterm() -> None:
+    """Docker stop sends SIGTERM: the loop ends, marks entities offline and disconnects, rather than being killed"""
+    import os
+    import signal
+
+    mock_settings = _make_mock_settings()
+    mock_client = Mock()
+    mock_client.is_connected.return_value = True
+    mock_observer = Mock()
+    mock_observer.is_alive.return_value = True
+    sent: list[bool] = []
+
+    def join(_timeout: float | None = None) -> None:
+        if not sent:
+            sent.append(True)
+            os.kill(os.getpid(), signal.SIGTERM)
+
+    mock_observer.join.side_effect = join
+    previous = signal.getsignal(signal.SIGTERM)
+    with (
+        patch("anpr2mqtt.app.Settings", return_value=mock_settings),
+        patch("anpr2mqtt.app.mqtt.Client", return_value=mock_client),
+        patch("anpr2mqtt.app.Observer", return_value=mock_observer),
+        patch("anpr2mqtt.app.configure_logging"),
+        capture_logs() as logs,
+    ):
+        main_loop()
+
+    assert any(entry["event"] == "Stopping, as asked by SIGTERM" for entry in logs)
+    mock_observer.stop.assert_called_once()
+    mock_client.publish.assert_any_call("anpr2mqtt/availability", payload="offline", qos=1, retain=True)
+    mock_client.disconnect.assert_called_once()
+    assert signal.getsignal(signal.SIGTERM) is previous, "handler put back once the loop ends"
+
+
 def test_main_loop_mqtt_client_id() -> None:
     """The configured client id is used, so parallel instances don't knock each other off the broker."""
     mock_settings = _make_mock_settings()

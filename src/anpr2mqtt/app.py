@@ -333,10 +333,16 @@ def main_loop() -> None:
         log.info("Frigate listener disabled")
 
     heartbeat = Heartbeat()
+    stopping = threading.Event()
+    # PID 1 in a container ignores SIGTERM unless it has a handler, so docker stop would wait, then kill it
+    previous_sigterm = signal.signal(signal.SIGTERM, lambda *_args: stopping.set())
     try:
         log.info("Starting observer loop")
         today = local_now().date()
         while observer.is_alive():
+            if stopping.is_set():
+                log.info("Stopping, as asked by SIGTERM")
+                break
             # only while connected, so the healthcheck also fails if the broker connection is lost
             if client.is_connected():
                 heartbeat.beat()
@@ -357,6 +363,7 @@ def main_loop() -> None:
         observer.join()
         log.info("loop observer ended")
         shutdown_mqtt(client, avail_topic)
+        signal.signal(signal.SIGTERM, previous_sigterm)
 
 
 def start_upload(
