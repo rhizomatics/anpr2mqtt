@@ -6,6 +6,7 @@ from typing import Any
 
 import paho.mqtt.client as mqtt
 import structlog
+from paho.mqtt import __version__ as PAHO_VERSION  # ruff: ignore[lowercase-imported-as-non-lowercase]
 from paho.mqtt.enums import CallbackAPIVersion, MQTTErrorCode, MQTTProtocolVersion
 from paho.mqtt.properties import Properties
 from paho.mqtt.reasoncodes import ReasonCode
@@ -120,9 +121,9 @@ def main_loop() -> None:
     elif settings.mqtt.protocol in ("5", "5.0"):
         protocol = MQTTProtocolVersion.MQTTv5
     else:
-        log.info("No valid MQTT protocol version found (%s), setting to default v3.11", settings.mqtt.protocol)
+        log.debug("No valid MQTT protocol version found (%s), setting to default v3.11", settings.mqtt.protocol)
         protocol = MQTTProtocolVersion.MQTTv311
-    log.debug("MQTT protocol set to %r", protocol)
+    log.info(f"MQTT protocol set to {protocol}, paha client {PAHO_VERSION}")
 
     avail_topic: str = availability_topic(settings.mqtt.topic_root)
     try:
