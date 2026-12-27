@@ -1,3 +1,8 @@
+---
+icon: material/home-automation
+description: A Home Assistant automation that sends notifications when a plate is seen
+---
+
 # Home Assistant Automation
 
 Example Home Assistant automation to send notifications when an MQTT update is received.
