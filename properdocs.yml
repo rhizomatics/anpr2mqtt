@@ -41,6 +41,11 @@ extra_css:
   - assets/stylesheets/shared.css
   - assets/stylesheets/extra.css
 
+# included by root_includes.py, so serve rebuilds when they change
+watch:
+  - README.md
+  - CHANGELOG.md
+
 hooks:
   # shared by every docs site, from hq (policies/docs_toolchain.md): child pills, external link icons,
   # README.md and CHANGELOG.md included with their docs/ links made right for the site
@@ -61,6 +66,15 @@ plugins:
   - htmlproofer:
       skip_downloads: True
   - autorefs
+  # moved pages keep their old addresses, linked from earlier releases' READMEs and changelogs
+  - redirects:
+      redirect_maps:
+        api.md: usage/api.md
+        camera.md: usage/camera.md
+        debug_tools.md: help/debug_tools.md
+        homeassistant.md: usage/homeassistant.md
+        ocr.md: usage/ocr.md
+        developer/design/roadmap.md: help/roadmap.md
   - pagetree
   - tags
   - meta-descriptions
