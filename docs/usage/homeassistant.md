@@ -84,6 +84,10 @@ In general, no configuration is needed, if Home Assistant is already running wit
 
 Make sure `anpr2mqtt` is publishing to the same broker, the [MQTT Integration](https://www.home-assistant.io/integrations/mqtt/) is installed and automatic discovery is not disabled.
 
+From Home Assistant 2027.1, the broker must support MQTT 5, as Home Assistant no longer connects with MQTT 3.1 or 3.1.1.
+Up to date versions of Mosquitto and EMQX do. ANPR2MQTT has a connection of its own, so its
+`protocol` can stay at the default of `3.11`, as long as the broker accepts both.
+
 ![Home Assistant MQTT Integration configuration](../assets/images/ha_mqtt_discovery.png "Home Assistant MQTT Discovery")
 
 The `homeassistant` default topic prefix matches the default ANPR2MQTT config, if its changed in HomeAssistant, then the ANPR2MQTT config must be changed to match.
