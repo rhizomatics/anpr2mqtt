@@ -26,60 +26,53 @@ repos:
         name: Check shell script for shebang lines
       - id: check-shebang-scripts-are-executable
         name: Check shell scripts are executable
-  - repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 0.13.14
+  # uv from mise.toml, as for ruff and ty below
+  - repo: local
     hooks:
       - id: uv-lock
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.7
+        name: uv-lock
+        entry: uv lock
+        language: system
+        files: ^(uv\.(lock|toml)|pyproject\.toml)$
+        pass_filenames: false
+  # ruff, ty and codespell from mise.toml, and mypy and uv from the project's locks, rather than versions of
+  # their own, so they follow the same release cooldowns, and run as in CI (hq policies/project_standards.md)
+  - repo: local
     hooks:
-     # Run the linter.
       - id: ruff-check
-        args: [ --fix ]
-      # Run the formatter.
+        name: ruff check
+        entry: ruff check --force-exclude --fix
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
       - id: ruff-format
-  - repo: https://github.com/codespell-project/codespell
-    rev: v2.4.3
-    hooks:
+        name: ruff format
+        entry: ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
       - id: codespell
-        args:
-          - --ignore-words-list=MOT,hass,wee,Fo,arbitre
-          - --skip="./.*,*.csv,*.json"
-          - --quiet-level=2
+        name: codespell
+        # settings in [tool.codespell] in pyproject.toml, as for CI
+        entry: codespell
+        language: system
+        types: [text]
         exclude_types: [csv, json]
-
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v2.4.1
-    hooks:
+      # the project's own environment, so mypy sees the packages in uv.lock, rather than a list of its own
       - id: mypy
-        args:
-          - --warn-redundant-casts
-          - --warn-unused-ignores
-          - --warn-unreachable
-          - --report-deprecated-as-note
-          - --pretty
-          - --namespace-packages
-          - --explicit-package-bases
-          - --show-error-codes
-          - --show-error-context
-          - --follow-untyped-imports
-        additional_dependencies:
-          - structlog
-          - pytest
-          - watchdog
-          - types-Pillow
-          - types-aiofiles
-          - paho-mqtt
-          - pytesseract
-          - pydantic
-          - pydantic-settings
-          - rapidfuzz
-          - niquests-cache
-          - niquests
-          - tzlocal
-          - pytest-mock
-          - pytest-shell-utilities
- 
+        name: mypy
+        entry: uv run --frozen mypy --warn-redundant-casts --warn-unused-ignores --warn-unreachable --report-deprecated-as-note --pretty --namespace-packages --explicit-package-bases --show-error-codes --show-error-context --follow-untyped-imports
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ty
+        name: ty check
+        # the project, with its pyproject.toml settings, as in CI
+        entry: ty check
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false
+
   - repo: https://github.com/PyCQA/bandit
     rev: '1.9.4'
     hooks:

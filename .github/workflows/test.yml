@@ -36,9 +36,6 @@ jobs:
       run: |
         sudo apt-get install tesseract-ocr-eng libyaml-dev
         uv sync --locked --all-extras --dev
-    - name: Ruff
-      if: env.PRIMARY == 'true'
-      run: uv run ruff check
     - name: Test with pytest
       run: uv run pytest tests
     - name: Store test results
@@ -50,3 +47,42 @@ jobs:
           cov.xml
           junit/test-results.xml
           htmlcov/
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    # mise.toml and mise.lock are the one source of the tools - ruff, ty, codespell, prek, uv and Python
+    - name: Install tools
+      uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      # the versions in mise.lock, as used locally, rather than whatever is latest today
+      env:
+        MISE_LOCKED: 1
+    - name: Ruff lint
+      run: ruff check --output-format=github
+    - name: Ruff format
+      run: ruff format --check --diff
+    - name: Codespell
+      run: codespell
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    # mise.toml and mise.lock are the one source of the tools - ruff, ty, codespell, prek, uv and Python
+    - name: Install tools
+      uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      # the versions in mise.lock, as used locally, rather than whatever is latest today
+      env:
+        MISE_LOCKED: 1
+    - name: Install dependencies
+      run: uv sync --locked --all-extras --dev
+    # as the hook runs it, on every Python file
+    - name: mypy
+      run: uv run mypy --warn-redundant-casts --warn-unused-ignores --warn-unreachable --report-deprecated-as-note --pretty --namespace-packages --explicit-package-bases --show-error-codes --show-error-context --follow-untyped-imports src tests docgen docs_hooks
+    - name: ty
+      run: ty check
