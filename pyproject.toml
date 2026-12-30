@@ -65,11 +65,10 @@ module-name = "anpr2mqtt"
 
 [dependency-groups]
 dev = [
-    "ruff>=0.5.0",
+    # ruff, ty, codespell and prek come from mise.toml, not here
     "pytest>=8.0.0",
     "pytest-mock>=3.15.0",
     "pytest-mqtt>=0.6.0",
-    "ruff>=0.5.0",
     "mypy>=1.11.0",
     "pytest-cov",
     "coverage",
@@ -204,3 +203,13 @@ plugins = ["pydantic.mypy"]
 [[tool.mypy.overrides]]
 module = ["pytesseract", "usingversion"]
 ignore_missing_imports = true
+
+[tool.codespell]
+# from the hook's arguments, so CI and the hook run alike
+ignore-words-list = "MOT,hass,wee,Fo,arbitre"
+skip = "./.*,*.csv,*.json"
+quiet-level = 2
+
+[tool.ty.src]
+# the code; the tests patch MQTT clients with mocks, which ty reads as the real types (mypy checks the tests)
+include = ["src"]

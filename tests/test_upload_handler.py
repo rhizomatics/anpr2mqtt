@@ -171,7 +171,7 @@ def test_directories_ignored(tmp_path: Path) -> None:
     sub = str(tmp_path.resolve() / "sub")
     handler.on_closed(DirModifiedEvent(sub))  # type: ignore[arg-type]
     handler.on_created(DirModifiedEvent(sub))  # type: ignore[arg-type]
-    handler.on_deleted(DirDeletedEvent(sub))  # type: ignore[arg-type]
+    handler.on_deleted(DirDeletedEvent(sub))
     handler.on_moved(DirModifiedEvent(sub))  # type: ignore[arg-type]
     assert _states(handler) == []
 

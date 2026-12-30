@@ -6,6 +6,9 @@ from typing import TYPE_CHECKING
 
 import structlog
 from watchdog.events import (
+    DirCreatedEvent,
+    DirDeletedEvent,
+    DirMovedEvent,
     FileClosedEvent,
     FileCreatedEvent,
     FileDeletedEvent,
@@ -91,7 +94,7 @@ class UploadHandler(RegexMatchingEventHandler):
         files, size = self.current()
         self.publisher.post_upload_state(self.state_topic, self.event_config, current_files=files, current_bytes=size)
 
-    def on_created(self, event: FileCreatedEvent) -> None:  # type: ignore[override]
+    def on_created(self, event: DirCreatedEvent | FileCreatedEvent) -> None:
         """Note a file being written, or moved in from elsewhere, counted as an upload only once closed"""
         if event.is_directory:
             return
@@ -109,7 +112,7 @@ class UploadHandler(RegexMatchingEventHandler):
         self._record_upload(path, size)
         self._publish(path)
 
-    def on_deleted(self, event: FileDeletedEvent) -> None:  # type: ignore[override]
+    def on_deleted(self, event: DirDeletedEvent | FileDeletedEvent) -> None:
         """Count a file deleted, or moved out of the watch path, as removed"""
         if event.is_directory:
             return
@@ -118,7 +121,7 @@ class UploadHandler(RegexMatchingEventHandler):
         self._record_removal(path, self._remove(path))
         self._publish(path)
 
-    def on_moved(self, event: FileMovedEvent) -> None:  # type: ignore[override]
+    def on_moved(self, event: DirMovedEvent | FileMovedEvent) -> None:
         """Follow a rename, an upload if it now matches and didn't before, or a removal if the reverse"""
         if event.is_directory:
             return
