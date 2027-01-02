@@ -5,4 +5,4 @@ events:
 mqtt:
   user: anpr2mqtt
   password: my_secret_password
-  # assumes mqtt broker on localhost
+  # assumes mqtt broker on localhost: in a container, add host: with the broker's address

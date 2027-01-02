@@ -58,7 +58,7 @@ One way of coping with this is to switch between mount scenarios, so its *Normal
 
 Set up two REST commands, changing `192.168.1.100` for the IP address or host name of your own camera, and adding `hik_user` and `hik_password` values to the `secrets.yaml` file (see [Storing Secrets](https://www.home-assistant.io/docs/configuration/secrets/)).
 
-```title="REST Command Definitions"
+```yaml title="REST Command Definitions"
 driveway_cam_road:
     url: http://192.168.1.100/ISAPI/Image/channels/1/mountingScenario
     method: put
