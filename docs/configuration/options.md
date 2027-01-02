@@ -38,11 +38,62 @@ environment variables in config sections. For example, `MQTT__HOST` means set th
 | `MQTT__HOST`                  | MQTT broker hostname | `localhost` |
 | `MQTT__PORT`                  | MQTT broker port | `1883` |
 | `MQTT__TOPIC_ROOT`            | MQTT topic for events | `anpr2mqtt` |
-| `MQTT__USER`                  | MQTT username | - |
-| `MQTT__PASS`                  | MQTT password | - |
-| `LOG_LEVEL`                   | Python logging level | INFO |
+| `MQTT__USER`                  | MQTT username, required | - |
+| `MQTT__PASS`                  | MQTT password, required | - |
+| `MQTT__CLIENT_ID`             | MQTT client id, different for each `anpr2mqtt` on the same broker | `anpr2mqtt` |
+| `MQTT__PROTOCOL`              | MQTT protocol version, `3.1`, `3.11` (v3.1.1) or `5` | `3.11` |
+| `LOG_LEVEL`                   | Logging level, `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`, in capitals | `INFO` |
 | `DVLA__API_KEY`               | API Key for Gov API Lookup | - |
 
+
+## Event Settings
+
+Each entry in `events` watches one directory for one kind of image. The [Maximal Configuration](../examples/config_maximal.md)
+shows them in use.
+
+| Setting | Description | Default |
+|---------|-------------|---------|
+| `camera` | Camera name, matching a `name` in `cameras` for its area and links | `driveway`, none for uploads |
+| `target_type` | `plate` for ANPR, `upload` to [count files](../usage/camera.md#uploads), anything else for [other events](../usage/camera.md#other-events) | `plate` |
+| `event` | Event name, used in MQTT topics and entity ids | `anpr` for plates, otherwise the `target_type` |
+| `id` | For uploads only, to tell several apart | - |
+| `description` | Text shown in Home Assistant | - |
+| `watch_path` | Directory to watch, as the container sees it | current directory |
+| `watch_tree` | Also watch subdirectories | `false` |
+| `image_name_re` | Regular expression for file names, with `dt` and, for plates, `target` named groups | Hikvision ANPR file names |
+| `image_url_base` | Base URL to turn a file name into a web link, with no trailing `/` | - |
+| `ocr_field_ids` | [OCR](../usage/ocr.md) fields to read from each image | `[hik_direction]` for plates, otherwise none |
+| `secondary_image_event` | Event name of a second image of the same capture, see [Face Capture](../usage/camera.md#face-capture) | - |
+| `min_event_gap_seconds` | For events without a target, seconds before another event is published | `0` |
+| `default_description` | Description when no known target matches | `Unknown vehicle` for plates, otherwise from the event name |
+| `icon` | Home Assistant icon | `mdi:car-back` for plates, `mdi:folder-upload` for uploads, otherwise `mdi:cctv` |
+| `region` | Region for plate corrections and normalisation | `UK` |
+| `auto_match_tolerance` | Maximum [fuzzy match](#fuzzy-matching) distance to a known plate, `0` to turn off | `1` |
+| `good_read_ttl` | Seconds to remember the last DVLA-confirmed plate per camera, to correct mis-reads, `0` to turn off | `60` |
+| `good_read_tolerance` | Maximum distance from that plate to correct to it, `0` to turn off | `2` |
+| `autoclear` | See [Auto Clear](#auto-clear) | |
+
+## Other Settings
+
+| Setting | Description | Default |
+|---------|-------------|---------|
+| `cameras` | List of cameras, each with `name`, `area` (Home Assistant area id), `live_url` and `linked_cameras` (see [Frigate](../usage/frigate.md)) | none |
+| `homeassistant.discovery_topic_root` | Home Assistant MQTT discovery prefix | `homeassistant` |
+| `homeassistant.status_topic` | Home Assistant birth and last will topic | `homeassistant/status` |
+| `homeassistant.device_creation` | Create a device per camera | `true` |
+| `homeassistant.image_entity` | Create an image entity per event | `true` |
+| `homeassistant.camera_entity` | Create a camera entity per event | `true` |
+| `homeassistant.remove_stale_entities` | Remove entities no longer configured, see [Removing Entities](../usage/homeassistant.md#removing-entities) | `true` |
+| `tracker.data_dir` | Where sighting history and image counts are kept | `/data` |
+| `tracker.min_visit_gap_seconds` | Minimum seconds between recorded visits of the same target, `0` to record every read | `0` |
+| `frigate.enabled` | Listen for Frigate licence plates, see [Frigate](../usage/frigate.md) | `false` |
+| `frigate.topic` | Frigate MQTT topics | `[frigate/events, frigate/tracked_object_update]` |
+| `frigate.min_score` | Minimum plate recognition score, 0.0 to 1.0 | `0.7` |
+| `frigate.url` | Frigate base URL, for snapshots and UI links | - |
+| `frigate.cameras` | Frigate cameras to process | all |
+| `dvla` | See [API](../usage/api.md) | |
+| `ocr` | See [OCR](../usage/ocr.md) | |
+| `targets` | Known, ignored and corrected plates, see the [Maximal Configuration](../examples/config_maximal.md) | none |
 
 ## Image Filename Format
 
@@ -65,8 +116,9 @@ included in the response. See [OCR](../usage/ocr.md) for an explanation and exam
 ## Auto Clear
 
 By default, the state will be reset back to unavailable 5 minutes after a detection, while the image will
-be left present as record of last known vehicle. This behavior can be changed ( to switch off auto clear,
-or change the time lag, or also clear image ) using the `autoclear` configuration for each event.
+be left present as record of last known vehicle. This behavior can be changed ( to switch off auto clear
+with `enabled: false`, change the time lag in seconds with `post_event`, or also clear the image with `image: true` )
+using the `autoclear` configuration for each event.
 
 ```yaml title="configuration snippet"
 - camera: shed

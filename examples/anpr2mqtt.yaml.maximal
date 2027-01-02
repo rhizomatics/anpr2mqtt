@@ -57,21 +57,22 @@ homeassistant:
   discovery_topic_root: homeassistant
   device_creation: true
 ocr:
-  hik_direction:
-    label: vehicle_direction
-    values: Reverse, Forward
-    invert: true
-    crop: 
-      x: 0
-      y: 850
-      h: 30
-      w: 650
-    correction:
-      Forward:
-      - F.*wd
-      Reverse:
-      - R.*v.*se
-      - Back.*
+  fields:
+    hik_direction:
+      label: vehicle_direction
+      values: [Forward, Reverse, Unknown]
+      invert: true
+      crop:
+        x: 850
+        y: 0
+        h: 30
+        w: 650
+      correction:
+        Forward:
+        - Fo.*rd
+        Reverse:
+        - Re.*rse
+        - Bac.*rd
 image:
   jpeg_opts:
     quality: 30
@@ -88,7 +89,7 @@ frigate:
     enabled: true
     topic: 
      - frigate/events
-     - frigate//tracked_object_update
+     - frigate/tracked_object_update
     min_score: 0.70
     url: http://frigate.local:5000
     cameras: 
@@ -102,7 +103,6 @@ dvla:
   api_key: MY6676SECRET787KEY
 targets:
   plate:
-    icon: mdi:car
     groups:
      - name: known
        members:

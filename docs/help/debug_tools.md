@@ -8,6 +8,9 @@ description: Built in tools for debugging OCR, DVLA and MQTT issues
 ANPR2MQTT ships an `anprtools` CLI with subcommands to help debug file system integration or OCR.
 All options can also be discovered via `--help`:
 
+In the Docker container the tools are already installed, so run them with `docker exec`, such as
+`docker exec anpr2mqtt anprtools ocr_file --help`.
+
 NOTE: if running from a checked out `anpr2mqtt` project with active `venv`, use `uv run anprtools ...`
 instead of `uvx --from anpr2mqtt anprtools ...` to run against your local checkout rather than the published package.
 
@@ -107,14 +110,14 @@ Key flags for `dvla_lookup`:
 | `REGISTRATION` | Vehicle registration number (positional) | required |
 | `--dvla.api_key` | DVLA API key | — |
 | `--dvla.cache_ttl` | Cache TTL in seconds | `86400` |
-| `--dvla.cache_type` | Cache type | `FILE` |
+| `--dvla.cache_type` | Cache type, `file` or `memory` | `file` |
 | `--dvla.cache_dir` | Caching directory | `/data/cache` |
 | `--test` | Use UAT environment | `False` |
 | `--log_level` | Logging verbosity | `INFO` |
 
 ## Healthcheck (`healthcheck`)
 
-Reports whether ANPR2MQTT is running and connected to MQTT. While it is, the main loop touches a heartbeat file every 10 seconds, and `healthcheck` exits non-zero if that file is missing or older than `--max_age` seconds (default 60). The Docker image runs it as its `HEALTHCHECK`, so `docker ps` shows the container as `healthy` or `unhealthy` with no extra configuration.
+Reports whether ANPR2MQTT is running and connected to MQTT, without reading any settings or connecting to MQTT itself. While it is, the main loop touches a heartbeat file every 10 seconds, and `healthcheck` exits non-zero if that file is missing or older than `--max_age` seconds (default 60). The Docker image runs it as its `HEALTHCHECK`, so `docker ps` shows the container as `healthy` or `unhealthy` with no extra configuration.
 
 ```bash
 docker exec anpr2mqtt anprtools healthcheck

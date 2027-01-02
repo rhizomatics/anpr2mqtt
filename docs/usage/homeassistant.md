@@ -104,7 +104,7 @@ it's anpr2mqtt's, and its configuration URL is the camera's `live_url`, where th
 
 ## MQTT Topics
 
-There are 4 separate types of MQTT topic used for HomeAssisstant integration:
+There are 3 separate types of MQTT topic used for Home Assistant integration:
 
 - *Config* to support auto discovery. 
     - A topic is created per camera, with a name like `homeassistant/sensor/driveway/anpr/config`. 
@@ -198,12 +198,12 @@ showing the last plate seen as if it were current. They come back once it reconn
 
 ## Verifying it Works
 
-Rather than wait for a container to need an update, you can check right away that
+Rather than wait for a vehicle to pass, you can check right away that
 Home Assistant has recognized the ANPR entities.
 
 From the [Entities View](https://www.home-assistant.io/docs/configuration/entities_domains/), or the
 [Developer Tools](https://www.home-assistant.io/docs/tools/dev-tools/), filter
-the entities by `anpr.` 
+the entities by `anpr_`, as in `sensor.anpr_driveway`, the entity for the `anpr` event on the `driveway` camera.
 
 ![Home Assistant Entities](../assets/images/ha_entities.png){width=640}
 

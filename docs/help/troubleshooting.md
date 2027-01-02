@@ -20,7 +20,7 @@ tags:
 
 Things that need to work:
 
-- Docker API access to read the ftp 'landing zone' directory
+- Read access to the ftp 'landing zone' directory, mounted into the container as the event's `watch_path`
 - MQTT client access to publish topics
 
 ## ANPR2MQTT Logs
@@ -65,14 +65,14 @@ to the same broker OK).
 A `Disconnect failure from broker` warning while updating the broker's own container is expected, see the [FAQs](faqs.md#mqtt).
 
 ANPR2MQTT uses the [Eclipse Paho Python Client](https://github.com/eclipse-paho/paho.mqtt.python) for all MQTT interaction, using v2 of the callback API, and supports the older
-MQTT implementations as well as the newer v5 protocol (`protocol` in the mqtt settings lets you swiitch between v3 and v5). The [Issues](https://github.com/eclipse-paho/paho.mqtt.python/issues?q=is%3Aissue) list might give you some clues for your situation. 
+MQTT implementations as well as the newer v5 protocol (`protocol` in the mqtt settings switches between `3.1`, `3.11` for v3.1.1, the default, and `5`). The [Issues](https://github.com/eclipse-paho/paho.mqtt.python/issues?q=is%3Aissue) list might give you some clues for your situation. 
 
 
 ### Checking MQTT and Update Settings
 
 Use the [Debug Tools](debug_tools.md) to help with MQTT debugging amongst other issues.
 
-The `healthcheck` reads the environment variables and `config/anpr2mqtt.yaml` the same way the app does - run it inside the running container, so it sees exactly the same environment and config file:
+The `healthcheck` says whether the running app is connected to MQTT, from a heartbeat file it writes while it is, so run it inside the running container:
 
 ```bash
 docker exec anpr2mqtt anprtools healthcheck
@@ -102,9 +102,9 @@ Alternatively, use the debug option and logging of Mosquitto broker, or the buil
 
 See the examples at [Home Assistant Configuration](../usage/homeassistant.md#configuration)
 
-In addition to the base MQTT configuration, ANPR2MQTT relies on [MQTT Discovery](https://www.home-assistant.io/integrations/update.mqtt/) and [MQTT Update](https://www.home-assistant.io/integrations/update.mqtt/) integrations. All of these have a single set of [MQTT Issues](https://github.com/home-assistant/core/issues?q=is%3Aissue+label%3A%22integration%3A+mqtt%22). 
+In addition to the base MQTT configuration, ANPR2MQTT relies on [MQTT Discovery](https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery) and the MQTT [Sensor](https://www.home-assistant.io/integrations/sensor.mqtt/), [Event](https://www.home-assistant.io/integrations/event.mqtt/), [Image](https://www.home-assistant.io/integrations/image.mqtt/) and [Camera](https://www.home-assistant.io/integrations/camera.mqtt/) integrations. All of these have a single set of [MQTT Issues](https://github.com/home-assistant/core/issues?q=is%3Aissue+label%3A%22integration%3A+mqtt%22). 
 
-When configured, each monitored event will have an `camera` entity visible in the [Home Assistant Developer Tools](https://www.home-assistant.io/docs/tools/dev-tools/) and [Entities View](https://www.home-assistant.io/docs/configuration/entities_domains/).
+When configured, each plate event has a `sensor` entity, such as `sensor.anpr_driveway`, and each other event an `event` entity, such as `event.face_driveway`, along with `image` and `camera` entities, visible in the [Home Assistant Developer Tools](https://www.home-assistant.io/docs/tools/dev-tools/) and [Entities View](https://www.home-assistant.io/docs/configuration/entities_domains/).
 
 #### Home Assistant Mosquitto HassOS App
 
@@ -115,7 +115,7 @@ Oddly, the Paho MQTT client used by ANPR2MQTT is known to [report success even w
 
 #### Alternative MQTT Discovery
 
-There's also an alternative to MQTT Discovery in HA, using plain yaml, the [MQTT Update Integration](https://www.home-assistant.io/integrations/update.mqtt/#configuration). The [BBQKees Boiler Gateway](https://bbqkees-electronics.nl/wiki/home-automations/home-assistant-configuration.html) has some detailed steps and examples for MQTT Discovery too.
+There's also an alternative to MQTT Discovery in HA, defining the entities in plain yaml, as in the [MQTT Sensor Integration](https://www.home-assistant.io/integrations/sensor.mqtt/#configuration), using the topics in [MQTT Topics](../usage/homeassistant.md#mqtt-topics). The [BBQKees Boiler Gateway](https://bbqkees-electronics.nl/wiki/home-automations/home-assistant-configuration.html) has some detailed steps and examples for MQTT Discovery too.
 
 
 #### Home Assistant Logs

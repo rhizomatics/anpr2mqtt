@@ -41,34 +41,71 @@ ocr:
 
 The configuration for this can be in the `anpr2mqtt.yaml` file, or in environment variables or command line arguments.
 
-In this example `hik_direction` is the `ocr_field_id` value that can be referenced in an event, and `label` is the name of the attribute that will appear in the Home Asssitant entity attributes.
+OCR fields are defined under `ocr.fields`, each by an id. An event reads the fields listed in its `ocr_field_ids`,
+which is `[hik_direction]` for plates unless set, and none for other events. An id in `ocr_field_ids` with no
+definition under `ocr.fields` is skipped without a warning.
+
+In this example `hik_direction` is the field id, and `label` is the name of the attribute that will appear in the Home
+Assistant entity attributes. These are the built-in settings, so there's no need to configure them to read the
+Hikvision direction.
 
 ```yaml
 ocr:
-  hik_direction:
-    label: vehicle_direction
-    values: Reverse, Forward
-    invert: true
-    crop: 
-      x: 0
-      y: 850
-      h: 30
-      w: 650
-    correction:
-      Forward:
-      - F.*wd
-      Reverse:
-      - R.*v.*se
-      - Back.*
+  fields:
+    hik_direction:
+      label: vehicle_direction
+      values: [Forward, Reverse, Unknown]
+      invert: true
+      crop:
+        x: 850
+        y: 0
+        h: 30
+        w: 650
+      correction:
+        Forward:
+        - Fo.*rd
+        Reverse:
+        - Re.*rse
+        - Bac.*rd
 ```
 
-Use the [debug tools](../help/debug_tools.md) to quickly iterate over an image, for example:
+### Reading Other Fields
+
+The text found in the crop box is split at its first `:`, and only what follows is used, so each field should be
+captioned on the image as `Name: value`, such as `Direction: Forward`. Text with no `:` is logged as
+`Unparsable field` and the field stays `Unknown`.
+
+Setting `ocr.fields` replaces the built-in fields, so to read another field as well as the direction, such as a vehicle
+colour the camera stamps on the image, define both and list both on the event:
+
+```yaml
+ocr:
+  fields:
+    hik_direction:
+      label: vehicle_direction
+      values: [Forward, Reverse, Unknown]
+      crop: {x: 850, y: 0, h: 30, w: 650}
+    hik_colour:
+      label: vehicle_colour
+      crop: {x: 1500, y: 0, h: 30, w: 300}
+events:
+- camera: driveway
+  target_type: plate
+  watch_path: /ftp/Driveway
+  ocr_field_ids: [hik_direction, hik_colour]
+```
+
+The crop box values here for `hik_colour` are only an illustration: find your own with the OCR tool below. Leave out
+`values` to accept any text, or list them to turn anything else into `Unknown`.
+
+Use the [debug tools](../help/debug_tools.md) to quickly iterate over an image, for example, in the Docker container,
+`docker exec anpr2mqtt anprtools ocr_file --event.watch_path /ftp/Driveway <image file name>`, or outside it:
 
 ```bash
 uvx --from anpr2mqtt anprtools ocr_file 20260130174327627_K39ZTB_VEHICLE_DETECTION.jpg
 ```
 
-or to test cropping values:
+or to test cropping values, one field at a time:
 
 ```bash
 uvx --from anpr2mqtt anprtools ocr_file example_image.jpg \

@@ -5,7 +5,7 @@ services:
     volumes:
       - ./config:/config  # Config file lives at /config/anpr2mqtt.yaml inside the container
       - ./data/:/data     # Tracking data with JSON per plate recording visits, and DVLA cache
-      - ./ftp:/media/cctv/ftp/driveway  # Example ftp landing zone
+      - ./ftp:/ftp  # Example ftp landing zone, so an event's watch_path: /ftp/hikcam2 is ./ftp/hikcam2 here
     restart: always
     env_file: ./.env  # Optional environment variables file
 
