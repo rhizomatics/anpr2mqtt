@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>ANPR2MQTT, for light themes</title>
+  <!-- the Rhizomatics tile -->
+  <rect width="512" height="512" rx="112" fill="#E4EDF2"/>
+  <!-- a jaunty car seen from behind, as an ANPR camera sees it, tipped up on one wheel -->
+  <g transform="translate(0 -4) rotate(-8 256 300)">
+    <g fill="#16313F">
+      <!-- the tyres, clear of the bumper -->
+      <rect x="86" y="352" width="62" height="62" rx="22"/>
+      <rect x="364" y="352" width="62" height="62" rx="22"/>
+    </g>
+    <g fill="#E4EDF2" stroke="#16313F" stroke-width="18" stroke-linejoin="round" stroke-linecap="round">
+      <!-- a rounded cabin, and its rear window -->
+      <path d="M138 254 C150 196 168 150 256 150 C344 150 362 196 374 254"/>
+      <path d="M186 238 C194 200 210 180 256 180 C302 180 318 200 326 238 Z"/>
+      <!-- wing mirrors -->
+      <path d="M152 226 L122 218"/>
+      <path d="M360 226 L390 218"/>
+      <!-- the body, plump, with rounded rear wings -->
+      <path d="M56 332 V298 C56 268 74 250 106 250 H406 C438 250 456 268 456 298 V332 Z"/>
+    </g>
+    <g fill="#16313F">
+      <rect x="96" y="202" width="32" height="24" rx="10"/>
+      <rect x="384" y="202" width="32" height="24" rx="10"/>
+      <!-- the bumper -->
+      <rect x="40" y="322" width="432" height="28" rx="14"/>
+    </g>
+    <!-- the licence plate, a UK rear plate's yellow -->
+    <rect x="166" y="264" width="180" height="50" rx="8" fill="#FFD60A" stroke="#16313F" stroke-width="6"/>
+    <text x="256" y="301" text-anchor="middle" textLength="154" lengthAdjust="spacingAndGlyphs"
+          font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="34" fill="#16313F">ANPR2 MQTT</text>
+    <!-- the indicator lights, upright at the corners -->
+    <g fill="#E8553F">
+      <rect x="76" y="266" width="30" height="46" rx="13"/>
+      <rect x="406" y="266" width="30" height="46" rx="13"/>
+    </g>
+  </g>
+</svg>
